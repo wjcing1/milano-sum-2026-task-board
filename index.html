@@ -1,0 +1,1575 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Cities 任务映射交互看板</title>
+  <style>
+    @import url("https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Source+Sans+3:wght@400;600;700&display=swap");
+
+    :root {
+      --bg: #f2f5f4;
+      --bg2: #eaf1ee;
+      --paper: #ffffff;
+      --ink: #142023;
+      --muted: #5a6b70;
+      --line: #d7e0dd;
+      --brand: #0c7b6c;
+      --brand-soft: #d8f0eb;
+      --accent: #a14f1f;
+      --chip: #eef3f1;
+      --hi: #166534;
+      --mid: #9a6700;
+      --low: #9f1239;
+      --shadow: 0 12px 32px rgba(20, 32, 35, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: "Source Sans 3", "PingFang SC", "Microsoft YaHei", sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 9% 10%, #edf6f2 0%, transparent 38%),
+        radial-gradient(circle at 91% 12%, #f9efe5 0%, transparent 34%),
+        linear-gradient(180deg, var(--bg2) 0%, var(--bg) 100%);
+      min-height: 100vh;
+    }
+
+    .shell {
+      max-width: 1480px;
+      margin: 0 auto;
+      padding: 22px;
+      display: grid;
+      gap: 14px;
+    }
+
+    .hero {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      box-shadow: var(--shadow);
+      padding: 16px 18px;
+      display: grid;
+      gap: 10px;
+    }
+
+    .hero-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    h1 {
+      margin: 0;
+      font-family: "Space Grotesk", "Source Sans 3", sans-serif;
+      font-size: 25px;
+      line-height: 1.15;
+      letter-spacing: 0.2px;
+    }
+
+    .sub {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 15px;
+    }
+
+    .hero-tools {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: flex-end;
+    }
+
+    .meta {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: #f8fbfa;
+      color: var(--muted);
+      padding: 5px 11px;
+      font-size: 13px;
+    }
+
+    .time-note {
+      border: 1px dashed #c7d8d3;
+      border-radius: 10px;
+      background: #f6fbf9;
+      color: #365058;
+      padding: 7px 10px;
+      font-size: 13px;
+      line-height: 1.35;
+    }
+
+    .quick-guide {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      box-shadow: var(--shadow);
+      padding: 12px 14px;
+      display: grid;
+      gap: 8px;
+    }
+
+    .quick-guide.hidden {
+      display: none;
+    }
+
+    .quick-guide-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .quick-guide-title {
+      margin: 0;
+      font-family: "Space Grotesk", "Source Sans 3", sans-serif;
+      font-size: 18px;
+      font-weight: 700;
+      color: #1b3137;
+    }
+
+    .quick-guide-steps {
+      margin: 0;
+      padding-left: 22px;
+      display: grid;
+      gap: 6px;
+      font-size: 14px;
+      color: #2f474f;
+      line-height: 1.45;
+    }
+
+    .controls {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      box-shadow: var(--shadow);
+      padding: 12px;
+      display: grid;
+      grid-template-columns: repeat(6, minmax(155px, 1fr));
+      gap: 10px;
+    }
+
+    .controls.collapsed {
+      display: none;
+    }
+
+    .field {
+      display: grid;
+      gap: 6px;
+    }
+
+    .field label {
+      font-size: 13px;
+      color: var(--muted);
+      font-weight: 700;
+      letter-spacing: 0.2px;
+    }
+
+    .field select,
+    .field input {
+      width: 100%;
+      min-height: 38px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: #fff;
+      color: var(--ink);
+      font: inherit;
+      padding: 8px 10px;
+      outline: none;
+    }
+
+    .field select:focus,
+    .field input:focus {
+      border-color: var(--brand);
+      box-shadow: 0 0 0 3px rgba(12, 123, 108, 0.14);
+    }
+
+    .btn-reset,
+    .btn-mini {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: #fff;
+      color: var(--ink);
+      font: inherit;
+      font-weight: 700;
+      min-height: 38px;
+      cursor: pointer;
+    }
+
+    .btn-reset:hover,
+    .btn-mini:hover {
+      background: #f4f8f7;
+    }
+
+    .btn-mini {
+      min-height: 30px;
+      font-size: 13px;
+      padding: 4px 10px;
+      border-radius: 8px;
+    }
+
+    .filters-toggle {
+      min-height: 34px;
+      border-radius: 999px;
+      padding: 0 12px;
+    }
+
+    .panel-tools {
+      display: inline-flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(290px, 1.03fr) minmax(0, 1.47fr);
+      gap: 14px;
+      align-items: start;
+      transition: grid-template-columns 0.2s ease;
+    }
+
+    .layout.overview-collapsed {
+      grid-template-columns: 52px minmax(0, 1fr);
+    }
+
+    .layout.overview-collapsed #overviewPanel .panel-head {
+      justify-content: center;
+      padding: 10px 6px;
+      border-bottom: 0;
+      background: #f3f8f6;
+    }
+
+    .layout.overview-collapsed #overviewPanel .panel-head-main {
+      display: none;
+    }
+
+    .layout.overview-collapsed #overviewPanel .btn-mini {
+      width: 34px;
+      min-width: 34px;
+      min-height: 34px;
+      border-radius: 999px;
+      padding: 0;
+      font-size: 16px;
+      font-weight: 700;
+      line-height: 1;
+    }
+
+    .layout.overview-collapsed #overviewPanel .weeks {
+      display: none;
+    }
+
+    .panel {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .panel-head {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      background: #fbfdfc;
+    }
+
+    .panel-head h2 {
+      margin: 0;
+      font-family: "Space Grotesk", "Source Sans 3", sans-serif;
+      font-size: 21px;
+      font-weight: 700;
+    }
+
+    .panel-head-main {
+      display: inline-flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .panel-note {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .panel.collapsed .weeks {
+      display: none;
+    }
+
+    .weeks {
+      padding: 12px;
+      display: grid;
+      gap: 10px;
+    }
+
+    .week-card {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: #fff;
+      padding: 10px;
+      display: grid;
+      gap: 7px;
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.12s ease, background 0.12s ease;
+    }
+
+    .week-card:hover {
+      transform: translateY(-1px);
+      border-color: #bccfcc;
+      background: #fbfefd;
+    }
+
+    .week-card.active {
+      border-color: var(--brand);
+      box-shadow: inset 0 0 0 1px rgba(12, 123, 108, 0.2);
+      background: var(--brand-soft);
+    }
+
+    .week-card.current {
+      border-color: #d29b3f;
+      box-shadow: inset 0 0 0 1px rgba(210, 155, 63, 0.24);
+      background: #fff6e7;
+    }
+
+    .week-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .week-num {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--brand);
+      background: rgba(12, 123, 108, 0.14);
+      border-radius: 999px;
+      padding: 3px 8px;
+    }
+
+    .week-count {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .week-title {
+      font-size: 16px;
+      font-weight: 700;
+      line-height: 1.25;
+    }
+
+    .week-meta {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .task-groups {
+      width: 100%;
+      overflow: auto;
+      max-height: 62vh;
+      border-bottom: 1px solid var(--line);
+      padding: 10px;
+      display: grid;
+      gap: 10px;
+    }
+
+    .week-group {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: #fff;
+      overflow: hidden;
+    }
+
+    .week-group-head {
+      width: 100%;
+      border: 0;
+      background: #f7fbfa;
+      border-bottom: 1px solid var(--line);
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .week-group-left {
+      display: grid;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .week-group-title {
+      font-size: 16px;
+      font-weight: 700;
+      line-height: 1.25;
+    }
+
+    .week-group-sub {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .week-group-right {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .week-group-arrow {
+      display: inline-block;
+      transition: transform 0.15s ease;
+    }
+
+    .week-group.collapsed .week-group-arrow {
+      transform: rotate(-90deg);
+    }
+
+    .week-group-body {
+      padding: 10px;
+      display: grid;
+      gap: 8px;
+    }
+
+    .week-group.collapsed .week-group-body {
+      display: none;
+    }
+
+    .task-card {
+      border: 1px solid #e4ecea;
+      border-radius: 10px;
+      background: #fff;
+      padding: 9px 10px;
+      display: grid;
+      gap: 7px;
+      cursor: pointer;
+    }
+
+    .task-card:hover {
+      background: #fbfefd;
+      border-color: #c9d8d4;
+    }
+
+    .task-card.active {
+      border-color: var(--brand);
+      box-shadow: inset 0 0 0 1px rgba(12, 123, 108, 0.18);
+      background: #edf8f5;
+    }
+
+    .task-card.due-soon-card {
+      border-color: #efcf92;
+      background: #fffaf0;
+    }
+
+    .task-card.due-overdue-card {
+      border-color: #f0a7bc;
+      background: #fff3f6;
+    }
+
+    .task-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .task-id {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .task-id strong {
+      color: var(--ink);
+      font-size: 15px;
+    }
+
+    .task-desc {
+      font-size: 15px;
+      line-height: 1.5;
+      color: #1d2a2f;
+    }
+
+    .task-brief {
+      font-size: 13px;
+      line-height: 1.45;
+      color: #4f6369;
+      background: #f6fbfa;
+      border: 1px dashed #cfe0dc;
+      border-radius: 8px;
+      padding: 6px 8px;
+    }
+
+    .task-brief strong {
+      color: #2f434a;
+    }
+
+    .task-meta-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .task-mini {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .task-mini strong {
+      color: #2b3d44;
+    }
+
+    .folder-chip {
+      display: inline-flex;
+      margin: 2px 4px 2px 0;
+      border-radius: 999px;
+      font-size: 12px;
+      padding: 2px 8px;
+      background: var(--chip);
+      color: #304249;
+      border: 1px solid #d7e1de;
+    }
+
+    .chip-stack {
+      display: inline-flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 4px;
+    }
+
+    .due-chip {
+      display: inline-flex;
+      border-radius: 999px;
+      font-size: 12px;
+      padding: 2px 8px;
+      font-weight: 700;
+      border: 1px solid transparent;
+    }
+
+    .due-soon {
+      background: #fff3dd;
+      color: #885109;
+      border-color: #f0d5a8;
+    }
+
+    .due-overdue {
+      background: #ffe8ef;
+      color: #8e1033;
+      border-color: #f0b7c8;
+    }
+
+    .details {
+      padding: 12px 14px;
+      display: grid;
+      gap: 10px;
+    }
+
+    .details-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .details-head h3 {
+      margin: 0;
+    }
+
+    .details h3 {
+      margin: 0;
+      font-size: 18px;
+    }
+
+    .kv {
+      display: grid;
+      grid-template-columns: 90px 1fr;
+      gap: 8px;
+      font-size: 14px;
+    }
+
+    .kv .k {
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .items {
+      margin: 0;
+      padding-left: 18px;
+    }
+
+    .items li {
+      margin: 4px 0;
+      font-size: 14px;
+      word-break: break-all;
+    }
+
+    .items-compact li {
+      margin: 2px 0;
+      font-size: 13px;
+    }
+
+    .empty {
+      color: var(--muted);
+      font-size: 13px;
+      padding: 16px;
+      text-align: center;
+    }
+
+    @media (max-width: 1200px) {
+      .controls {
+        grid-template-columns: repeat(3, minmax(145px, 1fr));
+      }
+      .layout {
+        grid-template-columns: 1fr;
+      }
+      .layout.overview-collapsed {
+        grid-template-columns: 1fr;
+      }
+      .task-groups {
+        max-height: 54vh;
+      }
+    }
+
+    @media (max-width: 780px) {
+      .shell {
+        padding: 12px;
+      }
+      .controls {
+        grid-template-columns: 1fr 1fr;
+      }
+      .hero {
+        padding: 13px;
+      }
+      h1 {
+        font-size: 21px;
+      }
+      .hero-tools {
+        width: 100%;
+        justify-content: space-between;
+      }
+      .filters-toggle {
+        min-height: 32px;
+      }
+      .panel-tools {
+        width: 100%;
+        justify-content: flex-end;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <section class="hero">
+      <div class="hero-head">
+        <div>
+          <h1>Cities 任务-时间-文件夹映射交互看板</h1>
+          <p class="sub">来源: cities_task_folder_mapping.csv + cities_week_folder_mapping.csv + cities_task_to_files_deep.csv</p>
+        </div>
+        <div class="hero-tools">
+          <button type="button" class="btn-mini filters-toggle" id="showGuideBtn">查看指引</button>
+          <button type="button" class="btn-mini filters-toggle" id="toggleFiltersBtn">展开筛选</button>
+          <div class="meta">
+            <span class="pill" id="statTasks">任务 0</span>
+            <span class="pill" id="statWeeks">周次 0</span>
+            <span class="pill" id="statCurrentWeek">当前周 -</span>
+            <span class="pill" id="statDueSoon">7天内截止 0</span>
+            <span class="pill" id="statVisible">当前筛选 0</span>
+          </div>
+        </div>
+      </div>
+      <div class="time-note" id="timeNote">正在识别当前周次与截止时间...</div>
+    </section>
+
+    <section class="quick-guide" id="quickGuide">
+      <div class="quick-guide-head">
+        <p class="quick-guide-title">首屏 3 步指引</p>
+        <button type="button" class="btn-mini" id="closeGuideBtn">我知道了</button>
+      </div>
+      <ol class="quick-guide-steps">
+        <li>先看右侧任务卡，优先读每条任务下方的“任务说明”。</li>
+        <li>优先处理带“已逾期 / 7天内截止”标记的任务。</li>
+        <li>点击任务卡可展开或收起详情，查看完整说明与证据文件。</li>
+      </ol>
+    </section>
+
+    <section class="controls collapsed" id="filtersPanel">
+      <div class="field">
+        <label for="weekFilter">周次</label>
+        <select id="weekFilter"></select>
+      </div>
+      <div class="field">
+        <label for="typeFilter">任务类型</label>
+        <select id="typeFilter"></select>
+      </div>
+      <div class="field">
+        <label for="primaryFilter">主文件夹</label>
+        <select id="primaryFilter"></select>
+      </div>
+      <div class="field">
+        <label for="relatedFilter">相关文件夹</label>
+        <select id="relatedFilter"></select>
+      </div>
+      <div class="field">
+        <label for="searchBox">关键词</label>
+        <input id="searchBox" type="search" placeholder="搜索任务描述/依据/文件夹..." />
+      </div>
+      <div class="field">
+        <label>&nbsp;</label>
+        <button type="button" class="btn-reset" id="resetBtn">重置筛选</button>
+      </div>
+    </section>
+
+    <section class="layout overview-collapsed" id="mainLayout">
+      <article class="panel collapsed" id="overviewPanel">
+        <header class="panel-head">
+          <div class="panel-head-main">
+            <h2>周次总览</h2>
+            <span class="panel-note">点击某周可快速过滤</span>
+          </div>
+          <button type="button" class="btn-mini" id="toggleOverviewBtn" title="展开周次总览">⟩</button>
+        </header>
+        <div class="weeks" id="weekCards"></div>
+      </article>
+
+      <article class="panel">
+        <header class="panel-head">
+          <h2>任务明细</h2>
+          <div class="panel-tools">
+            <span class="panel-note" id="tableHint">按周折叠展示</span>
+            <button type="button" class="btn-mini" id="expandVisibleBtn">展开可见周</button>
+            <button type="button" class="btn-mini" id="collapseVisibleBtn">折叠可见周</button>
+          </div>
+        </header>
+        <div class="task-groups" id="taskGroups"></div>
+        <div class="details" id="detailBox">
+          <div class="empty">选择一条任务查看映射理由与证据文件。</div>
+        </div>
+      </article>
+    </section>
+  </div>
+
+  <script>
+    const RAW_TASKS = [{"task_index": "1", "part": "Pt 1.1", "week_number": "1", "week_title": "Week 1 - Initiating the Project - Understanding the Context and Tools", "date_1": "26-Feb", "date_2": "27-Feb", "task_type": "Workbook", "task_description": "What is the name of the location youre working on?", "deadline": "Week 2", "source_column": "23", "governing_folder": "0-0-Course Program", "primary_folder": "6-6-Booklet-and-Workbook-Samples", "related_folders": "0-0-Course Program | 6-6-Booklet-and-Workbook-Samples", "evidence_files": "0-Course Program/Madrid_Course_Program.docx | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.pdf", "mapping_reasons": "Weekly task appears in course program timeline/themes. | Workbook deliverables align with booklet/workbook sample package.", "confidence": "high"}, {"task_index": "2", "part": "Pt 1.1", "week_number": "1", "week_title": "Week 1 - Initiating the Project - Understanding the Context and Tools", "date_1": "26-Feb", "date_2": "27-Feb", "task_type": "Workbook", "task_description": "SWOT Analysis", "deadline": "Week 4", "source_column": "24", "governing_folder": "0-0-Course Program", "primary_folder": "6-6-Booklet-and-Workbook-Samples", "related_folders": "0-0-Course Program | 4-4-Course Modules | 6-6-Booklet-and-Workbook-Samples", "evidence_files": "0-Course Program/Madrid_Course_Program.docx | 4-Course Modules/Landscape/Landscape Design Work.pdf | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.pdf", "mapping_reasons": "Weekly task appears in course program timeline/themes. | Analytical design workflow is supported by course module materials. | Workbook-structured analysis outputs align with booklet/workbook sample. | Workbook deliverables align with booklet/workbook sample package.", "confidence": "medium"}, {"task_index": "3", "part": "Pt 1.1", "week_number": "1", "week_title": "Week 1 - Initiating the Project - Understanding the Context and Tools", "date_1": "26-Feb", "date_2": "27-Feb", "task_type": "Workbook", "task_description": "Narrating the Site: What is your first impression on the site? Construct visual and textual narratives that express the atmosphere, rhythm, and identity of the chosen territory. This process transforms observation into interpretation. The aim is to recognize the territory as a living archive of relationships, experiences, and histories.", "deadline": "Week 2", "source_column": "25", "governing_folder": "0-0-Course Program", "primary_folder": "6-6-Booklet-and-Workbook-Samples", "related_folders": "0-0-Course Program | 5-5-Tasks | 6-6-Booklet-and-Workbook-Samples", "evidence_files": "0-Course Program/Madrid_Course_Program.docx | 5-Tasks/Essay II - Narrating the Site-Big Groups/Narrating the Site - Essay I.docx | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.pdf", "mapping_reasons": "Weekly task appears in course program timeline/themes. | Narrating/Storyboard task directly matches provided task brief. | Narrative workbook/booklet outputs align with workbook sample format. | Workbook deliverables align with booklet/workbook sample package.", "confidence": "high"}, {"task_index": "4", "part": "Pt 1.1", "week_number": "1", "week_title": "Week 1 - Initiating the Project - Understanding the Context and Tools", "date_1": "26-Feb", "date_2": "27-Feb", "task_type": "Workbook", "task_description": "Identify Local problems and define your StoryBoard", "deadline": "Week 4", "source_column": "26", "governing_folder": "0-0-Course Program", "primary_folder": "6-6-Booklet-and-Workbook-Samples", "related_folders": "0-0-Course Program | 5-5-Tasks | 6-6-Booklet-and-Workbook-Samples", "evidence_files": "0-Course Program/Madrid_Course_Program.docx | 5-Tasks/Essay II - Narrating the Site-Big Groups/Narrating the Site - Essay I.docx | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.pdf", "mapping_reasons": "Weekly task appears in course program timeline/themes. | Narrating/Storyboard task directly matches provided task brief. | Narrative workbook/booklet outputs align with workbook sample format. | Workbook deliverables align with booklet/workbook sample package.", "confidence": "high"}, {"task_index": "5", "part": "Pt 1.1", "week_number": "1", "week_title": "Week 1 - Initiating the Project - Understanding the Context and Tools", "date_1": "26-Feb", "date_2": "27-Feb", "task_type": "Workbook", "task_description": "Who are the Stakeholders (Initial Analysis based on discussions on the class)", "deadline": "Week 2", "source_column": "27", "governing_folder": "0-0-Course Program", "primary_folder": "6-6-Booklet-and-Workbook-Samples", "related_folders": "0-0-Course Program | 4-4-Course Modules | 6-6-Booklet-and-Workbook-Samples", "evidence_files": "0-Course Program/Madrid_Course_Program.docx | 4-Course Modules/Landscape/Landscape Design Work.pdf | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.pdf", "mapping_reasons": "Weekly task appears in course program timeline/themes. | Analytical design workflow is supported by course module materials. | Workbook-structured analysis outputs align with booklet/workbook sample. | Workbook deliverables align with booklet/workbook sample package.", "confidence": "medium"}, {"task_index": "6", "part": "Pt 1.1", "week_number": "1", "week_title": "Week 1 - Initiating the Project - Understanding the Context and Tools", "date_1": "26-Feb", "date_2": "27-Feb", "task_type": "Workbook", "task_description": "Develop QGIS Base Map (initial data will be given) and Data Mining Sheet.", "deadline": "Week 2", "source_column": "28", "governing_folder": "0-0-Course Program", "primary_folder": "1-1-Innovative Course", "related_folders": "0-0-Course Program | 1-1-Innovative Course | 7-7-Prints | 6-6-Booklet-and-Workbook-Samples", "evidence_files": "0-Course Program/Madrid_Course_Program.docx | 1-Innovative Course/GIS Links.docx | 1-Innovative Course/DATASHEET.xlsx | 7-Prints/Note.txt | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.pdf", "mapping_reasons": "Weekly task appears in course program timeline/themes. | GIS/QGIS tooling and data links are in Innovative Course folder. | Datasheet supports data-mining/map workflow. | A1/A3 map deliverables map to print-ready folder and note. | Workbook deliverables align with booklet/workbook sample package.", "confidence": "high"}, {"task_index": "7", "part": "Pt 1.1", "week_number": "1", "week_title": "Week 1 - Initiating the Project - Understanding the Context and Tools", "date_1": "26-Feb", "date_2": "27-Feb", "task_type": "Essay I", "task_description": "Prepare Essay II on book; (Tellme- Inaugural book) (Individual Work)", "deadline": "Week 4", "source_column": "29", "governing_folder": "0-0-Course Program", "primary_folder": "2-2-Books", "related_folders": "0-0-Course Program | 5-5-Tasks | 2-2-Books", "evidence_files": "0-Course Program/Madrid_Course_Program.docx | 5-Tasks/Essay I - Expectations-Individual/Expectations on the Course.docx | 2-Books/TELLme-Inaugural-Book-1.pdf", "mapping_reasons": "Weekly task appears in course program timeline/themes. | Essay-type assignment with task instructions/templates. | Essay tasks depend on course reading package. | Explicit Tellme book reference.", "confidence": "high"}, {"task_index": "8", "part": "Pt 1.1", "week_number": "1", "week_title": "Week 1 - Initiating the Project - Understanding the Context and Tools", "date_1": "26-Feb", "date_2": "27-Feb", "task_type": "Essay II", "task_description": "Prepare Essay I: \"What is your Expectation on the course?\" (Individual Work)", "deadline": "Week 2", "source_column": "30", "governing_folder": "0-0-Course Program", "primary_folder": "5-5-Tasks", "related_folders": "0-0-Course Program | 5-5-Tasks | 2-2-Books", "evidence_files": "0-Course Program/Madrid_Course_Program.docx | 5-Tasks/Essay I - Expectations-Individual/Expectations on the Course.docx | 2-Books/TELLme-Inaugural-Book-1.pdf", "mapping_reasons": "Weekly task appears in course program timeline/themes. | Essay-type assignment with task instructions/templates. | Essay tasks depend on course reading package.", "confidence": "high"}, {"task_index": "9", "part": "Pt 1.1", "week_number": "1", "week_title": "Week 1 - Initiating the Project - Understanding the Context and Tools", "date_1": "26-Feb", "date_2": "27-Feb", "task_type": "Task I", "task_description": "Prepare Essay I: A post-landscape handbook on the script shared with you. Format is free.", "deadline": "Week 2", "source_column": "31", "governing_folder": "0-0-Course Program", "primary_folder": "5-5-Tasks", "related_folders": "0-0-Course Program | 5-5-Tasks | 2-2-Books", "evidence_files": "0-Course Program/Madrid_Course_Program.docx | 5-Tasks/Essay I - Expectations-Individual/Expectations on the Course.docx | 2-Books/TELLme-Inaugural-Book-1.pdf", "mapping_reasons": "Weekly task appears in course program timeline/themes. | Essay-type assignment with task instructions/templates. | Essay tasks depend on course reading package.", "confidence": "high"}, {"task_index": "10", "part": "Pt 1.1", "week_number": "2", "week_title": "Week 2 - Fragile Landscapes: Stakeholders and Urban Sensitivity", "date_1": "05-Mar", "date_2": "06-Mar", "task_type": "Task I", "task_description": "Kevin Lynch Exercise: Based on Kevin Lynch’s concept of imageability, identify paths, edges, districts, nodes, and landmarks to analyze how legibility and memory shape the urban form.", "deadline": "Week 4", "source_column": "38", "governing_folder": "0-0-Course Program", "primary_folder": "5-5-Tasks", "related_folders": "0-0-Course Program | 5-5-Tasks | 2-2-Books", "evidence_files": "0-Course Program/Madrid_Course_Program.docx | 5-Tasks/Task III - Kevin Lynch Exercise/Esercitazione Lynch.docx | 2-Books/1960_Kevin_Lynch_The_Image_of_The_City_book.pdf", "mapping_reasons": "Weekly task appears in course program timeline/themes. | Dedicated Kevin Lynch exercise brief/questions exist in Tasks folder. | Core Kevin Lynch reference book in Books folder.", "confidence": "high"}, {"task_index": "11", "part": "Pt 1.1", "week_number": "2", "week_title": "Week 2 - Fragile Landscapes: Stakeholders and Urban Sensitivity", "date_1": "05-Mar", "date_2": "06-Mar", "task_type": "Workbook", "task_description": "Stakeholder Analysis", "deadline": "Week 4", "source_column": "40", "governing_folder": "0-0-Course Program", "primary_folder": "6-6-Booklet-and-Workbook-Samples", "related_folders": "0-0-Course Program | 4-4-Course Modules | 6-6-Booklet-and-Workbook-Samples", "evidence_files": "0-Course Program/Madrid_Course_Program.docx | 4-Course Modules/Landscape/Landscape Design Work.pdf | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.pdf", "mapping_reasons": "Weekly task appears in course program timeline/themes. | Analytical design workflow is supported by course module materials. | Workbook-structured analysis outputs align with booklet/workbook sample. | Workbook deliverables align with booklet/workbook sample package.", "confidence": "medium"}, {"task_index": "12", "part": "Pt 1.1", "week_number": "2", "week_title": "Week 2 - Fragile Landscapes: Stakeholders and Urban Sensitivity", "date_1": "05-Mar", "date_2": "06-Mar", "task_type": "A3", "task_description": "Green-Gray Infrastructure Maps XL & L (Big Group)", "deadline": "Week 4", "source_column": "41", "governing_folder": "0-0-Course Program", "primary_folder": "7-7-Prints", "related_folders": "0-0-Course Program | 1-1-Innovative Course | 7-7-Prints", "evidence_files": "0-Course Program/Madrid_Course_Program.docx | 1-Innovative Course/Semantic package_Protocol Map.pdf | 7-Prints/Week-1-Maps/Madrid-V2/G11_XL_GREEN_GREY.pdf | 7-Prints/Note.txt", "mapping_reasons": "Weekly task appears in course program timeline/themes. | Protocol/Green-Grey map resources are provided in Innovative Course. | Map outputs have ready-to-print examples in Prints folder. | A1/A3 map deliverables map to print-ready folder and note.", "confidence": "high"}, {"task_index": "13", "part": "Pt 1.1", "week_number": "2", "week_title": "Week 2 - Fragile Landscapes: Stakeholders and Urban Sensitivity", "date_1": "05-Mar", "date_2": "06-Mar", "task_type": "Essay IV", "task_description": "Prepare Essay 4 on \"Bay Lexicon\" Book. (Individual Work)", "deadline": "Week 11", "source_column": "42", "governing_folder": "0-0-Course Program", "primary_folder": "2-2-Books", "related_folders": "0-0-Course Program | 5-5-Tasks | 2-2-Books", "evidence_files": "0-Course Program/Madrid_Course_Program.docx | 5-Tasks/Essay I - Expectations-Individual/Expectations on the Course.docx | 2-Books/TELLme-Inaugural-Book-1.pdf", "mapping_reasons": "Weekly task appears in course program timeline/themes. | Essay-type assignment with task instructions/templates. | Essay tasks depend on course reading package. | Explicit Bay Lexicon reading task (book expected in reading set).", "confidence": "high"}, {"task_index": "14", "part": "Pt 1.1", "week_number": "2", "week_title": "Week 2 - Fragile Landscapes: Stakeholders and Urban Sensitivity", "date_1": "05-Mar", "date_2": "06-Mar", "task_type": "A1 & Workbook", "task_description": "First draft- Research and map the existing contexts", "deadline": "Week 5", "source_column": "43", "governing_folder": "0-0-Course Program", "primary_folder": "6-6-Booklet-and-Workbook-Samples", "related_folders": "0-0-Course Program | 7-7-Prints | 6-6-Booklet-and-Workbook-Samples", "evidence_files": "0-Course Program/Madrid_Course_Program.docx | 7-Prints/Note.txt | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.pdf", "mapping_reasons": "Weekly task appears in course program timeline/themes. | A1/A3 map deliverables map to print-ready folder and note. | Workbook deliverables align with booklet/workbook sample package.", "confidence": "high"}, {"task_index": "15", "part": "Pt 1.1", "week_number": "2", "week_title": "Week 2 - Fragile Landscapes: Stakeholders and Urban Sensitivity", "date_1": "05-Mar", "date_2": "06-Mar", "task_type": "A1 & Workbook", "task_description": "First draft- Research and draw the existing landscape in as much detail as possible", "deadline": "Week 5", "source_column": "44", "governing_folder": "0-0-Course Program", "primary_folder": "6-6-Booklet-and-Workbook-Samples", "related_folders": "0-0-Course Program | 7-7-Prints | 6-6-Booklet-and-Workbook-Samples", "evidence_files": "0-Course Program/Madrid_Course_Program.docx | 7-Prints/Note.txt | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.pdf", "mapping_reasons": "Weekly task appears in course program timeline/themes. | A1/A3 map deliverables map to print-ready folder and note. | Workbook deliverables align with booklet/workbook sample package.", "confidence": "high"}, {"task_index": "16", "part": "Pt 1.1", "week_number": "2", "week_title": "Week 2 - Fragile Landscapes: Stakeholders and Urban Sensitivity", "date_1": "05-Mar", "date_2": "06-Mar", "task_type": "Questions- Workbook", "task_description": "What is the important part of the landscape? You will not have time in this project to draw the whole landscape in detail, so choose an entrance, a threshold, a crossing, or part that is important to your project.", "deadline": "Week 5", "source_column": "45", "governing_folder": "0-0-Course Program", "primary_folder": "6-6-Booklet-and-Workbook-Samples", "related_folders": "0-0-Course Program | 6-6-Booklet-and-Workbook-Samples", "evidence_files": "0-Course Program/Madrid_Course_Program.docx | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.pdf", "mapping_reasons": "Weekly task appears in course program timeline/themes. | Workbook deliverables align with booklet/workbook sample package.", "confidence": "high"}, {"task_index": "17", "part": "Pt 1.1", "week_number": "2", "week_title": "Week 2 - Fragile Landscapes: Stakeholders and Urban Sensitivity", "date_1": "05-Mar", "date_2": "06-Mar", "task_type": "Questions- Workbook", "task_description": "What spaces is the landscape made up from?", "deadline": "Week 5", "source_column": "46", "governing_folder": "0-0-Course Program", "primary_folder": "6-6-Booklet-and-Workbook-Samples", "related_folders": "0-0-Course Program | 6-6-Booklet-and-Workbook-Samples", "evidence_files": "0-Course Program/Madrid_Course_Program.docx | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.pdf", "mapping_reasons": "Weekly task appears in course program timeline/themes. | Workbook deliverables align with booklet/workbook sample package.", "confidence": "high"}, {"task_index": "18", "part": "Pt 1.1", "week_number": "2", "week_title": "Week 2 - Fragile Landscapes: Stakeholders and Urban Sensitivity", "date_1": "05-Mar", "date_2": "06-Mar", "task_type": "Questions- Workbook", "task_description": "What materials is the landscape composed from?", "deadline": "Week 5", "source_column": "47", "governing_folder": "0-0-Course Program", "primary_folder": "6-6-Booklet-and-Workbook-Samples", "related_folders": "0-0-Course Program | 6-6-Booklet-and-Workbook-Samples | 4-4-Course Modules", "evidence_files": "0-Course Program/Madrid_Course_Program.docx | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.pdf | 4-Course Modules/Landscape/Landscape Design Work.pdf", "mapping_reasons": "Weekly task appears in course program timeline/themes. | Workbook deliverables align with booklet/workbook sample package. | Design-development content aligns with architecture/landscape modules. | Output assembly/documentation aligns with booklet-workbook sample workflow.", "confidence": "high"}, {"task_index": "19", "part": "Pt 1.1", "week_number": "3", "week_title": "Week 3 - From Layers to Systems: Urban Patterns and Logics", "date_1": "12-Mar", "date_2": "13-Mar", "task_type": "Workbook", "task_description": "Hexagon Analysis (task)", "deadline": "Seminar I", "source_column": "58", "governing_folder": "0-0-Course Program", "primary_folder": "6-6-Booklet-and-Workbook-Samples", "related_folders": "0-0-Course Program | 4-4-Course Modules | 6-6-Booklet-and-Workbook-Samples | 7-7-Prints", "evidence_files": "0-Course Program/Madrid_Course_Program.docx | 4-Course Modules/Landscape/Landscape Design Work.pdf | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.pdf | 7-Prints/Note.txt", "mapping_reasons": "Weekly task appears in course program timeline/themes. | Analytical design workflow is supported by course module materials. | Workbook-structured analysis outputs align with booklet/workbook sample. | Workbook deliverables align with booklet/workbook sample package. | Seminar milestones require presentation print pipeline. | Seminar submissions typically compiled in workbook/booklet format.", "confidence": "medium"}, {"task_index": "20", "part": "Pt 1.1", "week_number": "3", "week_title": "Week 3 - From Layers to Systems: Urban Patterns and Logics", "date_1": "12-Mar", "date_2": "13-Mar", "task_type": "A3", "task_description": "Define your Bounding Boxes", "deadline": "Seminar I", "source_column": "59", "governing_folder": "0-0-Course Program", "primary_folder": "7-7-Prints", "related_folders": "0-0-Course Program | 1-1-Innovative Course | 7-7-Prints | 6-6-Booklet-and-Workbook-Samples", "evidence_files": "0-Course Program/Madrid_Course_Program.docx | 1-Innovative Course/Semantic package_Protocol Map.pdf | 7-Prints/Week-1-Maps/Madrid-V2/G11_XL_GREEN_GREY.pdf | 7-Prints/Note.txt | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.pdf", "mapping_reasons": "Weekly task appears in course program timeline/themes. | Protocol/Green-Grey map resources are provided in Innovative Course. | Map outputs have ready-to-print examples in Prints folder. | A1/A3 map deliverables map to print-ready folder and note. | Seminar milestones require presentation print pipeline. | Seminar submissions typically compiled in workbook/booklet format.", "confidence": "high"}, {"task_index": "21", "part": "Pt 1.1", "week_number": "3", "week_title": "Week 3 - From Layers to Systems: Urban Patterns and Logics", "date_1": "12-Mar", "date_2": "13-Mar", "task_type": "A3", "task_description": "Green-Gray Infrastructure Maps M", "deadline": "Seminar I", "source_column": "60", "governing_folder": "0-0-Course Program", "primary_folder": "7-7-Prints", "related_folders": "0-0-Course Program | 1-1-Innovative Course | 7-7-Prints | 6-6-Booklet-and-Workbook-Samples", "evidence_files": "0-Course Program/Madrid_Course_Program.docx | 1-Innovative Course/Semantic package_Protocol Map.pdf | 7-Prints/Week-1-Maps/Madrid-V2/G11_XL_GREEN_GREY.pdf | 7-Prints/Note.txt | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.pdf", "mapping_reasons": "Weekly task appears in course program timeline/themes. | Protocol/Green-Grey map resources are provided in Innovative Course. | Map outputs have ready-to-print examples in Prints folder. | A1/A3 map deliverables map to print-ready folder and note. | Seminar milestones require presentation print pipeline. | Seminar submissions typically compiled in workbook/booklet format.", "confidence": "high"}, {"task_index": "22", "part": "Pt 1.1", "week_number": "3", "week_title": "Week 3 - From Layers to Systems: Urban Patterns and Logics", "date_1": "12-Mar", "date_2": "13-Mar", "task_type": "Workbook", "task_description": "Which are the Competences that you need/lack?", "deadline": "Seminar I", "source_column": "61", "governing_folder": "0-0-Course Program", "primary_folder": "6-6-Booklet-and-Workbook-Samples", "related_folders": "0-0-Course Program | 4-4-Course Modules | 6-6-Booklet-and-Workbook-Samples | 7-7-Prints", "evidence_files": "0-Course Program/Madrid_Course_Program.docx | 4-Course Modules/Landscape/Landscape Design Work.pdf | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.pdf | 7-Prints/Note.txt", "mapping_reasons": "Weekly task appears in course program timeline/themes. | Analytical design workflow is supported by course module materials. | Workbook-structured analysis outputs align with booklet/workbook sample. | Workbook deliverables align with booklet/workbook sample package. | Seminar milestones require presentation print pipeline. | Seminar submissions typically compiled in workbook/booklet format.", "confidence": "medium"}, {"task_index": "23", "part": "Pt 1.1", "week_number": "3", "week_title": "Week 3 - From Layers to Systems: Urban Patterns and Logics", "date_1": "12-Mar", "date_2": "13-Mar", "task_type": "A3", "task_description": "Define the Protocol Maps that allow you to address the issues.", "deadline": "Seminar I", "source_column": "62", "governing_folder": "0-0-Course Program", "primary_folder": "7-7-Prints", "related_folders": "0-0-Course Program | 1-1-Innovative Course | 7-7-Prints | 6-6-Booklet-and-Workbook-Samples", "evidence_files": "0-Course Program/Madrid_Course_Program.docx | 1-Innovative Course/Semantic package_Protocol Map.pdf | 7-Prints/Week-1-Maps/Madrid-V2/G11_XL_GREEN_GREY.pdf | 7-Prints/Note.txt | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.pdf", "mapping_reasons": "Weekly task appears in course program timeline/themes. | Protocol/Green-Grey map resources are provided in Innovative Course. | Map outputs have ready-to-print examples in Prints folder. | A1/A3 map deliverables map to print-ready folder and note. | Seminar milestones require presentation print pipeline. | Seminar submissions typically compiled in workbook/booklet format.", "confidence": "high"}, {"task_index": "24", "part": "Pt 1.1", "week_number": "4", "week_title": "Week 4 - Dynamic Cartographies: Linking Scales and Narratives", "date_1": "19-Mar", "date_2": "20-Mar", "task_type": "A3", "task_description": "Map of Dynamics (Create a map that highlights the issues (by extracting the data from the Protocol Maps) to localize the project.) + Strategy Map", "deadline": "Week 5", "source_column": "69", "governing_folder": "0-0-Course Program", "primary_folder": "7-7-Prints", "related_folders": "0-0-Course Program | 1-1-Innovative Course | 7-7-Prints", "evidence_files": "0-Course Program/Madrid_Course_Program.docx | 1-Innovative Course/Semantic package_Protocol Map.pdf | 7-Prints/Week-1-Maps/Madrid-V2/G11_XL_GREEN_GREY.pdf | 7-Prints/Note.txt", "mapping_reasons": "Weekly task appears in course program timeline/themes. | Protocol/Green-Grey map resources are provided in Innovative Course. | Map outputs have ready-to-print examples in Prints folder. | A1/A3 map deliverables map to print-ready folder and note.", "confidence": "high"}, {"task_index": "25", "part": "Pt 1.1", "week_number": "4", "week_title": "Week 4 - Dynamic Cartographies: Linking Scales and Narratives", "date_1": "19-Mar", "date_2": "20-Mar", "task_type": "Task I", "task_description": "Which are the Identified local problems?", "deadline": "", "source_column": "73", "governing_folder": "0-0-Course Program", "primary_folder": "4-4-Course Modules", "related_folders": "0-0-Course Program | 4-4-Course Modules", "evidence_files": "0-Course Program/Madrid_Course_Program.docx | 4-Course Modules/Landscape/Landscape Design Work.pdf", "mapping_reasons": "Weekly task appears in course program timeline/themes. | General design/course support materials.", "confidence": "medium"}, {"task_index": "26", "part": "Pt 1.1", "week_number": "4", "week_title": "Week 4 - Dynamic Cartographies: Linking Scales and Narratives", "date_1": "19-Mar", "date_2": "20-Mar", "task_type": "Task II", "task_description": "Which are the Competences that you need /lack?", "deadline": "", "source_column": "74", "governing_folder": "0-0-Course Program", "primary_folder": "4-4-Course Modules", "related_folders": "0-0-Course Program | 4-4-Course Modules | 6-6-Booklet-and-Workbook-Samples", "evidence_files": "0-Course Program/Madrid_Course_Program.docx | 4-Course Modules/Landscape/Landscape Design Work.pdf | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.pdf", "mapping_reasons": "Weekly task appears in course program timeline/themes. | Analytical design workflow is supported by course module materials. | Workbook-structured analysis outputs align with booklet/workbook sample.", "confidence": "medium"}, {"task_index": "27", "part": "Pt 1.1", "week_number": "4", "week_title": "Week 4 - Dynamic Cartographies: Linking Scales and Narratives", "date_1": "19-Mar", "date_2": "20-Mar", "task_type": "Task III", "task_description": "SWOT Analysis", "deadline": "", "source_column": "75", "governing_folder": "0-0-Course Program", "primary_folder": "4-4-Course Modules", "related_folders": "0-0-Course Program | 4-4-Course Modules | 6-6-Booklet-and-Workbook-Samples", "evidence_files": "0-Course Program/Madrid_Course_Program.docx | 4-Course Modules/Landscape/Landscape Design Work.pdf | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.pdf", "mapping_reasons": "Weekly task appears in course program timeline/themes. | Analytical design workflow is supported by course module materials. | Workbook-structured analysis outputs align with booklet/workbook sample.", "confidence": "medium"}, {"task_index": "28", "part": "Pt 1.1", "week_number": "4", "week_title": "Week 4 - Dynamic Cartographies: Linking Scales and Narratives", "date_1": "19-Mar", "date_2": "20-Mar", "task_type": "Task IV", "task_description": "Who are the Stakeholders", "deadline": "", "source_column": "76", "governing_folder": "0-0-Course Program", "primary_folder": "4-4-Course Modules", "related_folders": "0-0-Course Program | 4-4-Course Modules | 6-6-Booklet-and-Workbook-Samples", "evidence_files": "0-Course Program/Madrid_Course_Program.docx | 4-Course Modules/Landscape/Landscape Design Work.pdf | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.pdf", "mapping_reasons": "Weekly task appears in course program timeline/themes. | Analytical design workflow is supported by course module materials. | Workbook-structured analysis outputs align with booklet/workbook sample.", "confidence": "medium"}, {"task_index": "29", "part": "Pt 1.1", "week_number": "4", "week_title": "Week 4 - Dynamic Cartographies: Linking Scales and Narratives", "date_1": "19-Mar", "date_2": "20-Mar", "task_type": "Essay 1", "task_description": "Essay 2", "deadline": "Story Board", "source_column": "78", "governing_folder": "0-0-Course Program", "primary_folder": "5-5-Tasks", "related_folders": "0-0-Course Program | 5-5-Tasks | 2-2-Books", "evidence_files": "0-Course Program/Madrid_Course_Program.docx | 5-Tasks/Essay I - Expectations-Individual/Expectations on the Course.docx | 2-Books/TELLme-Inaugural-Book-1.pdf", "mapping_reasons": "Weekly task appears in course program timeline/themes. | Essay-type assignment with task instructions/templates. | Essay tasks depend on course reading package.", "confidence": "high"}, {"task_index": "30", "part": "Pt. 1.2", "week_number": "5", "week_title": "Week 5 - Priorities and Programs: Strategic Transitions", "date_1": "26/03/2026 - Graduations", "date_2": "27-Mar", "task_type": "A3", "task_description": "General Strategy; (Based on the analysis and data gathered, develop your general strategy on resolving the problems identified for your site.)", "deadline": "Seminar I", "source_column": "87", "governing_folder": "0-0-Course Program", "primary_folder": "7-7-Prints", "related_folders": "0-0-Course Program | 7-7-Prints | 6-6-Booklet-and-Workbook-Samples", "evidence_files": "0-Course Program/Madrid_Course_Program.docx | 7-Prints/Note.txt | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.pdf", "mapping_reasons": "Weekly task appears in course program timeline/themes. | A1/A3 map deliverables map to print-ready folder and note. | Seminar milestones require presentation print pipeline. | Seminar submissions typically compiled in workbook/booklet format.", "confidence": "medium"}, {"task_index": "31", "part": "Pt. 1.2", "week_number": "5", "week_title": "Week 5 - Priorities and Programs: Strategic Transitions", "date_1": "26/03/2026 - Graduations", "date_2": "27-Mar", "task_type": "A3", "task_description": "Identify your local strategy, and develop it in the focused scale.", "deadline": "Seminar I", "source_column": "88", "governing_folder": "0-0-Course Program", "primary_folder": "7-7-Prints", "related_folders": "0-0-Course Program | 7-7-Prints | 6-6-Booklet-and-Workbook-Samples", "evidence_files": "0-Course Program/Madrid_Course_Program.docx | 7-Prints/Note.txt | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.pdf", "mapping_reasons": "Weekly task appears in course program timeline/themes. | A1/A3 map deliverables map to print-ready folder and note. | Seminar milestones require presentation print pipeline. | Seminar submissions typically compiled in workbook/booklet format.", "confidence": "medium"}, {"task_index": "32", "part": "Pt. 1.2", "week_number": "5", "week_title": "Week 5 - Priorities and Programs: Strategic Transitions", "date_1": "26/03/2026 - Graduations", "date_2": "27-Mar", "task_type": "Workbook", "task_description": "Strategical Development", "deadline": "Seminar I", "source_column": "89", "governing_folder": "0-0-Course Program", "primary_folder": "6-6-Booklet-and-Workbook-Samples", "related_folders": "0-0-Course Program | 6-6-Booklet-and-Workbook-Samples | 7-7-Prints", "evidence_files": "0-Course Program/Madrid_Course_Program.docx | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.pdf | 7-Prints/Note.txt", "mapping_reasons": "Weekly task appears in course program timeline/themes. | Workbook deliverables align with booklet/workbook sample package. | Seminar milestones require presentation print pipeline. | Seminar submissions typically compiled in workbook/booklet format.", "confidence": "medium"}, {"task_index": "33", "part": "Pt. 1.2", "week_number": "5", "week_title": "Week 5 - Priorities and Programs: Strategic Transitions", "date_1": "26/03/2026 - Graduations", "date_2": "27-Mar", "task_type": "Workbook", "task_description": "Focus Area within the strategy", "deadline": "Seminar I", "source_column": "90", "governing_folder": "0-0-Course Program", "primary_folder": "6-6-Booklet-and-Workbook-Samples", "related_folders": "0-0-Course Program | 6-6-Booklet-and-Workbook-Samples | 4-4-Course Modules | 7-7-Prints", "evidence_files": "0-Course Program/Madrid_Course_Program.docx | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.pdf | 4-Course Modules/Landscape/Landscape Design Work.pdf | 7-Prints/Note.txt", "mapping_reasons": "Weekly task appears in course program timeline/themes. | Workbook deliverables align with booklet/workbook sample package. | Design-development content aligns with architecture/landscape modules. | Output assembly/documentation aligns with booklet-workbook sample workflow. | Seminar milestones require presentation print pipeline. | Seminar submissions typically compiled in workbook/booklet format.", "confidence": "medium"}, {"task_index": "34", "part": "Pt. 1.2", "week_number": "5", "week_title": "Week 5 - Priorities and Programs: Strategic Transitions", "date_1": "26/03/2026 - Graduations", "date_2": "27-Mar", "task_type": "Workbook", "task_description": "SDG & CBS", "deadline": "Seminar I", "source_column": "91", "governing_folder": "0-0-Course Program", "primary_folder": "6-6-Booklet-and-Workbook-Samples", "related_folders": "0-0-Course Program | 6-6-Booklet-and-Workbook-Samples | 7-7-Prints", "evidence_files": "0-Course Program/Madrid_Course_Program.docx | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.pdf | 7-Prints/Note.txt", "mapping_reasons": "Weekly task appears in course program timeline/themes. | Workbook deliverables align with booklet/workbook sample package. | Seminar milestones require presentation print pipeline. | Seminar submissions typically compiled in workbook/booklet format.", "confidence": "medium"}, {"task_index": "35", "part": "Pt. 1.2", "week_number": "5", "week_title": "Week 5 - Priorities and Programs: Strategic Transitions", "date_1": "26/03/2026 - Graduations", "date_2": "27-Mar", "task_type": "A1", "task_description": "Masterplan", "deadline": "Seminar I", "source_column": "92", "governing_folder": "0-0-Course Program", "primary_folder": "7-7-Prints", "related_folders": "0-0-Course Program | 7-7-Prints | 6-6-Booklet-and-Workbook-Samples", "evidence_files": "0-Course Program/Madrid_Course_Program.docx | 7-Prints/Note.txt | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.pdf", "mapping_reasons": "Weekly task appears in course program timeline/themes. | A1/A3 map deliverables map to print-ready folder and note. | Seminar milestones require presentation print pipeline. | Seminar submissions typically compiled in workbook/booklet format.", "confidence": "medium"}, {"task_index": "36", "part": "Pt. 1.2", "week_number": "7", "week_title": "Week 7 - Narrative Diagrams and Design Futures", "date_1": "09-Apr", "date_2": "10-Apr", "task_type": "A1", "task_description": "Focus Areas Selected within Masterplan (Zoom in Masterplans)", "deadline": "Seminar I", "source_column": "117", "governing_folder": "0-0-Course Program", "primary_folder": "7-7-Prints", "related_folders": "0-0-Course Program | 7-7-Prints | 4-4-Course Modules | 6-6-Booklet-and-Workbook-Samples", "evidence_files": "0-Course Program/Madrid_Course_Program.docx | 7-Prints/Note.txt | 4-Course Modules/Landscape/Landscape Design Work.pdf | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.pdf", "mapping_reasons": "Weekly task appears in course program timeline/themes. | A1/A3 map deliverables map to print-ready folder and note. | Design-development content aligns with architecture/landscape modules. | Output assembly/documentation aligns with booklet-workbook sample workflow. | Seminar milestones require presentation print pipeline. | Seminar submissions typically compiled in workbook/booklet format.", "confidence": "medium"}, {"task_index": "37", "part": "Pt. 1.2", "week_number": "7", "week_title": "Week 7 - Narrative Diagrams and Design Futures", "date_1": "09-Apr", "date_2": "10-Apr", "task_type": "Workbook", "task_description": "Selection of Focus Areas and Reasoning Behind", "deadline": "Seminar I", "source_column": "118", "governing_folder": "0-0-Course Program", "primary_folder": "6-6-Booklet-and-Workbook-Samples", "related_folders": "0-0-Course Program | 6-6-Booklet-and-Workbook-Samples | 4-4-Course Modules | 7-7-Prints", "evidence_files": "0-Course Program/Madrid_Course_Program.docx | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.pdf | 4-Course Modules/Landscape/Landscape Design Work.pdf | 7-Prints/Note.txt", "mapping_reasons": "Weekly task appears in course program timeline/themes. | Workbook deliverables align with booklet/workbook sample package. | Design-development content aligns with architecture/landscape modules. | Output assembly/documentation aligns with booklet-workbook sample workflow. | Seminar milestones require presentation print pipeline. | Seminar submissions typically compiled in workbook/booklet format.", "confidence": "medium"}, {"task_index": "38", "part": "Pt. 1.2", "week_number": "8", "week_title": "Week 8 - Strategic Visions for..", "date_1": "16-Apr", "date_2": "17-Apr", "task_type": "A1", "task_description": "Development of Architectural Masterplans (Zoom in)", "deadline": "Seminar II", "source_column": "132", "governing_folder": "0-0-Course Program", "primary_folder": "7-7-Prints", "related_folders": "0-0-Course Program | 7-7-Prints | 4-4-Course Modules | 6-6-Booklet-and-Workbook-Samples", "evidence_files": "0-Course Program/Madrid_Course_Program.docx | 7-Prints/Note.txt | 4-Course Modules/Landscape/Landscape Design Work.pdf | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.pdf", "mapping_reasons": "Weekly task appears in course program timeline/themes. | A1/A3 map deliverables map to print-ready folder and note. | Design-development content aligns with architecture/landscape modules. | Output assembly/documentation aligns with booklet-workbook sample workflow. | Seminar milestones require presentation print pipeline. | Seminar submissions typically compiled in workbook/booklet format.", "confidence": "medium"}, {"task_index": "39", "part": "Pt. 1.2", "week_number": "8", "week_title": "Week 8 - Strategic Visions for..", "date_1": "16-Apr", "date_2": "17-Apr", "task_type": "A1", "task_description": "Development of Landscape Masterplans (Zoom in)", "deadline": "Seminar II", "source_column": "133", "governing_folder": "0-0-Course Program", "primary_folder": "7-7-Prints", "related_folders": "0-0-Course Program | 7-7-Prints | 4-4-Course Modules | 6-6-Booklet-and-Workbook-Samples", "evidence_files": "0-Course Program/Madrid_Course_Program.docx | 7-Prints/Note.txt | 4-Course Modules/Landscape/Landscape Design Work.pdf | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.pdf", "mapping_reasons": "Weekly task appears in course program timeline/themes. | A1/A3 map deliverables map to print-ready folder and note. | Design-development content aligns with architecture/landscape modules. | Output assembly/documentation aligns with booklet-workbook sample workflow. | Seminar milestones require presentation print pipeline. | Seminar submissions typically compiled in workbook/booklet format.", "confidence": "medium"}, {"task_index": "40", "part": "Pt. 1.2", "week_number": "8", "week_title": "Week 8 - Strategic Visions for..", "date_1": "16-Apr", "date_2": "17-Apr", "task_type": "Workbook", "task_description": "Sketches and diagrams- Design development process;", "deadline": "Seminar II", "source_column": "134", "governing_folder": "0-0-Course Program", "primary_folder": "6-6-Booklet-and-Workbook-Samples", "related_folders": "0-0-Course Program | 6-6-Booklet-and-Workbook-Samples | 7-7-Prints", "evidence_files": "0-Course Program/Madrid_Course_Program.docx | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.pdf | 7-Prints/Note.txt", "mapping_reasons": "Weekly task appears in course program timeline/themes. | Workbook deliverables align with booklet/workbook sample package. | Seminar milestones require presentation print pipeline. | Seminar submissions typically compiled in workbook/booklet format.", "confidence": "medium"}, {"task_index": "41", "part": "Pt. 1.2", "week_number": "8", "week_title": "Week 8 - Strategic Visions for..", "date_1": "16-Apr", "date_2": "17-Apr", "task_type": "Workbook", "task_description": "Conceptual physical models as a process of design development; + images and sketches in the workbook.", "deadline": "Seminar II", "source_column": "135", "governing_folder": "0-0-Course Program", "primary_folder": "6-6-Booklet-and-Workbook-Samples", "related_folders": "0-0-Course Program | 6-6-Booklet-and-Workbook-Samples | 7-7-Prints", "evidence_files": "0-Course Program/Madrid_Course_Program.docx | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.pdf | 7-Prints/Note.txt", "mapping_reasons": "Weekly task appears in course program timeline/themes. | Workbook deliverables align with booklet/workbook sample package. | Seminar milestones require presentation print pipeline. | Seminar submissions typically compiled in workbook/booklet format.", "confidence": "medium"}, {"task_index": "42", "part": "Pt. 1.2", "week_number": "8", "week_title": "Week 8 - Strategic Visions for..", "date_1": "16-Apr", "date_2": "17-Apr", "task_type": "Tasks", "task_description": "Essays", "deadline": "", "source_column": "139", "governing_folder": "0-0-Course Program", "primary_folder": "5-5-Tasks", "related_folders": "0-0-Course Program | 5-5-Tasks | 2-2-Books", "evidence_files": "0-Course Program/Madrid_Course_Program.docx | 5-Tasks/Essay I - Expectations-Individual/Expectations on the Course.docx | 2-Books/TELLme-Inaugural-Book-1.pdf", "mapping_reasons": "Weekly task appears in course program timeline/themes. | Essay-type assignment with task instructions/templates. | Essay tasks depend on course reading package.", "confidence": "high"}, {"task_index": "43", "part": "Pt. 2.1", "week_number": "9", "week_title": "Week 9 - From Strategy to Form: Architecture as ...", "date_1": "23-Apr", "date_2": "24-Apr", "task_type": "As Needed", "task_description": "Draft Architectural Masterplan and Landscape Masterplan (zoomed-in)", "deadline": "Week 11", "source_column": "148", "governing_folder": "0-0-Course Program", "primary_folder": "7-7-Prints", "related_folders": "0-0-Course Program | 7-7-Prints | 4-4-Course Modules | 6-6-Booklet-and-Workbook-Samples", "evidence_files": "0-Course Program/Madrid_Course_Program.docx | 7-Prints/Note.txt | 4-Course Modules/Landscape/Landscape Design Work.pdf | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.pdf", "mapping_reasons": "Weekly task appears in course program timeline/themes. | A1/A3 map deliverables map to print-ready folder and note. | Design-development content aligns with architecture/landscape modules. | Output assembly/documentation aligns with booklet-workbook sample workflow. | Seminar milestones require presentation print pipeline. | Seminar submissions typically compiled in workbook/booklet format.", "confidence": "medium"}, {"task_index": "44", "part": "Pt. 2.1", "week_number": "9", "week_title": "Week 9 - From Strategy to Form: Architecture as ...", "date_1": "23-Apr", "date_2": "24-Apr", "task_type": "As Needed", "task_description": "Initial sectional studies, spatial sketches, and landscape structuring", "deadline": "Week 11", "source_column": "149", "governing_folder": "0-0-Course Program", "primary_folder": "4-4-Course Modules", "related_folders": "0-0-Course Program | 4-4-Course Modules | 6-6-Booklet-and-Workbook-Samples | 7-7-Prints", "evidence_files": "0-Course Program/Madrid_Course_Program.docx | 4-Course Modules/Landscape/Landscape Design Work.pdf | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.pdf | 7-Prints/Note.txt", "mapping_reasons": "Weekly task appears in course program timeline/themes. | Design-development content aligns with architecture/landscape modules. | Output assembly/documentation aligns with booklet-workbook sample workflow. | Seminar milestones require presentation print pipeline. | Seminar submissions typically compiled in workbook/booklet format.", "confidence": "medium"}, {"task_index": "45", "part": "Pt. 2.1", "week_number": "9", "week_title": "Week 9 - From Strategy to Form: Architecture as ...", "date_1": "23-Apr", "date_2": "24-Apr", "task_type": "Workbook", "task_description": "Conceptual physical models as design exploration", "deadline": "Week 11", "source_column": "150", "governing_folder": "0-0-Course Program", "primary_folder": "6-6-Booklet-and-Workbook-Samples", "related_folders": "0-0-Course Program | 6-6-Booklet-and-Workbook-Samples", "evidence_files": "0-Course Program/Madrid_Course_Program.docx | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.pdf", "mapping_reasons": "Weekly task appears in course program timeline/themes. | Workbook deliverables align with booklet/workbook sample package.", "confidence": "high"}, {"task_index": "46", "part": "Pt. 2.1", "week_number": "9", "week_title": "Week 9 - From Strategy to Form: Architecture as ...", "date_1": "23-Apr", "date_2": "24-Apr", "task_type": "Workbook", "task_description": "Integration of typological thinking into design process", "deadline": "Week 11", "source_column": "151", "governing_folder": "0-0-Course Program", "primary_folder": "6-6-Booklet-and-Workbook-Samples", "related_folders": "0-0-Course Program | 6-6-Booklet-and-Workbook-Samples | 4-4-Course Modules", "evidence_files": "0-Course Program/Madrid_Course_Program.docx | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.pdf | 4-Course Modules/Landscape/Landscape Design Work.pdf", "mapping_reasons": "Weekly task appears in course program timeline/themes. | Workbook deliverables align with booklet/workbook sample package. | Design-development content aligns with architecture/landscape modules. | Output assembly/documentation aligns with booklet-workbook sample workflow.", "confidence": "high"}, {"task_index": "47", "part": "Pt. 2.1", "week_number": "9", "week_title": "Week 9 - From Strategy to Form: Architecture as ...", "date_1": "23-Apr", "date_2": "24-Apr", "task_type": "Workbook", "task_description": "Updates to project workbook with narrative development and visual thinking", "deadline": "Week 11", "source_column": "152", "governing_folder": "0-0-Course Program", "primary_folder": "6-6-Booklet-and-Workbook-Samples", "related_folders": "0-0-Course Program | 6-6-Booklet-and-Workbook-Samples", "evidence_files": "0-Course Program/Madrid_Course_Program.docx | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.pdf", "mapping_reasons": "Weekly task appears in course program timeline/themes. | Workbook deliverables align with booklet/workbook sample package.", "confidence": "high"}, {"task_index": "48", "part": "Pt. 2.1", "week_number": "11", "week_title": "Week 11 - Typologies as Tools ... & Territorial Intent Meets Spatial Form (I HAVE TO REORGANISE THIS WEEK!!) Its too much.", "date_1": "07-May", "date_2": "08-May", "task_type": "As needed", "task_description": "Updated projects based on reviews", "deadline": "Week 12", "source_column": "178", "governing_folder": "0-0-Course Program", "primary_folder": "7-7-Prints", "related_folders": "0-0-Course Program | 7-7-Prints | 6-6-Booklet-and-Workbook-Samples", "evidence_files": "0-Course Program/Madrid_Course_Program.docx | 7-Prints/Note.txt | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.pdf", "mapping_reasons": "Weekly task appears in course program timeline/themes. | Seminar milestones require presentation print pipeline. | Seminar submissions typically compiled in workbook/booklet format.", "confidence": "medium"}, {"task_index": "49", "part": "Pt. 2.1", "week_number": "11", "week_title": "Week 11 - Typologies as Tools ... & Territorial Intent Meets Spatial Form (I HAVE TO REORGANISE THIS WEEK!!) Its too much.", "date_1": "07-May", "date_2": "08-May", "task_type": "Task II", "task_description": "Developed typological study and matrix within the design(sketches + diagrams)", "deadline": "Week 11", "source_column": "179", "governing_folder": "0-0-Course Program", "primary_folder": "4-4-Course Modules", "related_folders": "0-0-Course Program | 4-4-Course Modules | 6-6-Booklet-and-Workbook-Samples", "evidence_files": "0-Course Program/Madrid_Course_Program.docx | 4-Course Modules/Landscape/Landscape Design Work.pdf | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.pdf", "mapping_reasons": "Weekly task appears in course program timeline/themes. | Design-development content aligns with architecture/landscape modules. | Output assembly/documentation aligns with booklet-workbook sample workflow.", "confidence": "high"}, {"task_index": "50", "part": "Pt. 2.1", "week_number": "11", "week_title": "Week 11 - Typologies as Tools ... & Territorial Intent Meets Spatial Form (I HAVE TO REORGANISE THIS WEEK!!) Its too much.", "date_1": "07-May", "date_2": "08-May", "task_type": "A1", "task_description": "Refined masterplan with integrated typologies", "deadline": "Week 11", "source_column": "180", "governing_folder": "0-0-Course Program", "primary_folder": "4-4-Course Modules", "related_folders": "0-0-Course Program | 7-7-Prints | 4-4-Course Modules | 6-6-Booklet-and-Workbook-Samples", "evidence_files": "0-Course Program/Madrid_Course_Program.docx | 7-Prints/Note.txt | 4-Course Modules/Landscape/Landscape Design Work.pdf | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.pdf", "mapping_reasons": "Weekly task appears in course program timeline/themes. | A1/A3 map deliverables map to print-ready folder and note. | Design-development content aligns with architecture/landscape modules. | Output assembly/documentation aligns with booklet-workbook sample workflow.", "confidence": "high"}, {"task_index": "51", "part": "Pt. 2.1", "week_number": "11", "week_title": "Week 11 - Typologies as Tools ... & Territorial Intent Meets Spatial Form (I HAVE TO REORGANISE THIS WEEK!!) Its too much.", "date_1": "07-May", "date_2": "08-May", "task_type": "Workbook", "task_description": "Section drawings exploring program relationships and material strategies", "deadline": "Week 11", "source_column": "181", "governing_folder": "0-0-Course Program", "primary_folder": "6-6-Booklet-and-Workbook-Samples", "related_folders": "0-0-Course Program | 6-6-Booklet-and-Workbook-Samples | 4-4-Course Modules", "evidence_files": "0-Course Program/Madrid_Course_Program.docx | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.pdf | 4-Course Modules/Landscape/Landscape Design Work.pdf", "mapping_reasons": "Weekly task appears in course program timeline/themes. | Workbook deliverables align with booklet/workbook sample package. | Design-development content aligns with architecture/landscape modules. | Output assembly/documentation aligns with booklet-workbook sample workflow.", "confidence": "high"}, {"task_index": "52", "part": "Pt. 2.1", "week_number": "11", "week_title": "Week 11 - Typologies as Tools ... & Territorial Intent Meets Spatial Form (I HAVE TO REORGANISE THIS WEEK!!) Its too much.", "date_1": "07-May", "date_2": "08-May", "task_type": "Workbook", "task_description": "Conceptual and spatial models-in-progress", "deadline": "Week 11", "source_column": "182", "governing_folder": "0-0-Course Program", "primary_folder": "6-6-Booklet-and-Workbook-Samples", "related_folders": "0-0-Course Program | 6-6-Booklet-and-Workbook-Samples | 4-4-Course Modules", "evidence_files": "0-Course Program/Madrid_Course_Program.docx | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.pdf | 4-Course Modules/Landscape/Landscape Design Work.pdf", "mapping_reasons": "Weekly task appears in course program timeline/themes. | Workbook deliverables align with booklet/workbook sample package. | Design-development content aligns with architecture/landscape modules. | Output assembly/documentation aligns with booklet-workbook sample workflow.", "confidence": "high"}, {"task_index": "53", "part": "Pt. 2.1", "week_number": "11", "week_title": "Week 11 - Typologies as Tools ... & Territorial Intent Meets Spatial Form (I HAVE TO REORGANISE THIS WEEK!!) Its too much.", "date_1": "07-May", "date_2": "08-May", "task_type": "Workbook", "task_description": "Updated design narrative in project workbooks", "deadline": "Week 11", "source_column": "183", "governing_folder": "0-0-Course Program", "primary_folder": "6-6-Booklet-and-Workbook-Samples", "related_folders": "0-0-Course Program | 6-6-Booklet-and-Workbook-Samples", "evidence_files": "0-Course Program/Madrid_Course_Program.docx | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.pdf", "mapping_reasons": "Weekly task appears in course program timeline/themes. | Workbook deliverables align with booklet/workbook sample package.", "confidence": "high"}, {"task_index": "54", "part": "Pt. 2.2", "week_number": "12", "week_title": "Week 12 - Designing the Heart of the Proposal", "date_1": "14-May", "date_2": "15-May", "task_type": "Workbook", "task_description": "Identifying and deepening the focus area within the intervention zone", "deadline": "Seminar II", "source_column": "193", "governing_folder": "0-0-Course Program", "primary_folder": "6-6-Booklet-and-Workbook-Samples", "related_folders": "0-0-Course Program | 6-6-Booklet-and-Workbook-Samples | 4-4-Course Modules | 7-7-Prints", "evidence_files": "0-Course Program/Madrid_Course_Program.docx | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.pdf | 4-Course Modules/Landscape/Landscape Design Work.pdf | 7-Prints/Note.txt", "mapping_reasons": "Weekly task appears in course program timeline/themes. | Workbook deliverables align with booklet/workbook sample package. | Design-development content aligns with architecture/landscape modules. | Output assembly/documentation aligns with booklet-workbook sample workflow. | Seminar milestones require presentation print pipeline. | Seminar submissions typically compiled in workbook/booklet format.", "confidence": "medium"}, {"task_index": "55", "part": "Pt. 2.2", "week_number": "12", "week_title": "Week 12 - Designing the Heart of the Proposal", "date_1": "14-May", "date_2": "15-May", "task_type": "Workbook", "task_description": "Defining program, atmosphere, and spatial qualities at the architectural and landscape level", "deadline": "Seminar II", "source_column": "194", "governing_folder": "0-0-Course Program", "primary_folder": "6-6-Booklet-and-Workbook-Samples", "related_folders": "0-0-Course Program | 6-6-Booklet-and-Workbook-Samples | 4-4-Course Modules | 7-7-Prints", "evidence_files": "0-Course Program/Madrid_Course_Program.docx | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.pdf | 4-Course Modules/Landscape/Landscape Design Work.pdf | 7-Prints/Note.txt", "mapping_reasons": "Weekly task appears in course program timeline/themes. | Workbook deliverables align with booklet/workbook sample package. | Design-development content aligns with architecture/landscape modules. | Output assembly/documentation aligns with booklet-workbook sample workflow. | Seminar milestones require presentation print pipeline. | Seminar submissions typically compiled in workbook/booklet format.", "confidence": "medium"}, {"task_index": "56", "part": "Pt. 2.2", "week_number": "12", "week_title": "Week 12 - Designing the Heart of the Proposal", "date_1": "14-May", "date_2": "15-May", "task_type": "Workbook", "task_description": "Sketching as design exploration: spaces of transition, thresholds, materiality", "deadline": "Seminar II", "source_column": "195", "governing_folder": "0-0-Course Program", "primary_folder": "6-6-Booklet-and-Workbook-Samples", "related_folders": "0-0-Course Program | 6-6-Booklet-and-Workbook-Samples | 4-4-Course Modules | 7-7-Prints", "evidence_files": "0-Course Program/Madrid_Course_Program.docx | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.pdf | 4-Course Modules/Landscape/Landscape Design Work.pdf | 7-Prints/Note.txt", "mapping_reasons": "Weekly task appears in course program timeline/themes. | Workbook deliverables align with booklet/workbook sample package. | Design-development content aligns with architecture/landscape modules. | Output assembly/documentation aligns with booklet-workbook sample workflow. | Seminar milestones require presentation print pipeline. | Seminar submissions typically compiled in workbook/booklet format.", "confidence": "medium"}, {"task_index": "57", "part": "Pt. 2.2", "week_number": "12", "week_title": "Week 12 - Designing the Heart of the Proposal", "date_1": "14-May", "date_2": "15-May", "task_type": "Workbook", "task_description": "Defined focus area with narrative and functional logic", "deadline": "Seminar II", "source_column": "196", "governing_folder": "0-0-Course Program", "primary_folder": "6-6-Booklet-and-Workbook-Samples", "related_folders": "0-0-Course Program | 6-6-Booklet-and-Workbook-Samples | 4-4-Course Modules | 7-7-Prints", "evidence_files": "0-Course Program/Madrid_Course_Program.docx | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.pdf | 4-Course Modules/Landscape/Landscape Design Work.pdf | 7-Prints/Note.txt", "mapping_reasons": "Weekly task appears in course program timeline/themes. | Workbook deliverables align with booklet/workbook sample package. | Design-development content aligns with architecture/landscape modules. | Output assembly/documentation aligns with booklet-workbook sample workflow. | Seminar milestones require presentation print pipeline. | Seminar submissions typically compiled in workbook/booklet format.", "confidence": "medium"}, {"task_index": "58", "part": "Pt. 2.2", "week_number": "12", "week_title": "Week 12 - Designing the Heart of the Proposal", "date_1": "14-May", "date_2": "15-May", "task_type": "Workbook", "task_description": "Drafted floor plans, sections, and key spatial diagrams", "deadline": "Seminar II", "source_column": "197", "governing_folder": "0-0-Course Program", "primary_folder": "6-6-Booklet-and-Workbook-Samples", "related_folders": "0-0-Course Program | 6-6-Booklet-and-Workbook-Samples | 4-4-Course Modules | 7-7-Prints", "evidence_files": "0-Course Program/Madrid_Course_Program.docx | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.pdf | 4-Course Modules/Landscape/Landscape Design Work.pdf | 7-Prints/Note.txt", "mapping_reasons": "Weekly task appears in course program timeline/themes. | Workbook deliverables align with booklet/workbook sample package. | Design-development content aligns with architecture/landscape modules. | Output assembly/documentation aligns with booklet-workbook sample workflow. | Seminar milestones require presentation print pipeline. | Seminar submissions typically compiled in workbook/booklet format.", "confidence": "medium"}, {"task_index": "59", "part": "Pt. 2.2", "week_number": "12", "week_title": "Week 12 - Designing the Heart of the Proposal", "date_1": "14-May", "date_2": "15-May", "task_type": "Workbook", "task_description": "Initial material palette or architectural atmosphere sketches", "deadline": "Seminar II", "source_column": "198", "governing_folder": "0-0-Course Program", "primary_folder": "6-6-Booklet-and-Workbook-Samples", "related_folders": "0-0-Course Program | 6-6-Booklet-and-Workbook-Samples | 4-4-Course Modules | 7-7-Prints", "evidence_files": "0-Course Program/Madrid_Course_Program.docx | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.pdf | 4-Course Modules/Landscape/Landscape Design Work.pdf | 7-Prints/Note.txt", "mapping_reasons": "Weekly task appears in course program timeline/themes. | Workbook deliverables align with booklet/workbook sample package. | Design-development content aligns with architecture/landscape modules. | Output assembly/documentation aligns with booklet-workbook sample workflow. | Seminar milestones require presentation print pipeline. | Seminar submissions typically compiled in workbook/booklet format.", "confidence": "medium"}, {"task_index": "60", "part": "Pt. 2.2", "week_number": "12", "week_title": "Week 12 - Designing the Heart of the Proposal", "date_1": "14-May", "date_2": "15-May", "task_type": "Workbook", "task_description": "Updated Typology integration in workbook (refined section of atlas)", "deadline": "Seminar II", "source_column": "199", "governing_folder": "0-0-Course Program", "primary_folder": "6-6-Booklet-and-Workbook-Samples", "related_folders": "0-0-Course Program | 6-6-Booklet-and-Workbook-Samples | 4-4-Course Modules | 7-7-Prints", "evidence_files": "0-Course Program/Madrid_Course_Program.docx | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.pdf | 4-Course Modules/Landscape/Landscape Design Work.pdf | 7-Prints/Note.txt", "mapping_reasons": "Weekly task appears in course program timeline/themes. | Workbook deliverables align with booklet/workbook sample package. | Design-development content aligns with architecture/landscape modules. | Output assembly/documentation aligns with booklet-workbook sample workflow. | Seminar milestones require presentation print pipeline. | Seminar submissions typically compiled in workbook/booklet format.", "confidence": "medium"}, {"task_index": "61", "part": "Pt. 2.2", "week_number": "12", "week_title": "Week 12 - Designing the Heart of the Proposal", "date_1": "14-May", "date_2": "15-May", "task_type": "Workbook", "task_description": "Storyboard or user experience diagram (in progress)", "deadline": "Seminar II", "source_column": "200", "governing_folder": "0-0-Course Program", "primary_folder": "6-6-Booklet-and-Workbook-Samples", "related_folders": "0-0-Course Program | 5-5-Tasks | 6-6-Booklet-and-Workbook-Samples | 7-7-Prints", "evidence_files": "0-Course Program/Madrid_Course_Program.docx | 5-Tasks/Essay II - Narrating the Site-Big Groups/Narrating the Site - Essay I.docx | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.pdf | 7-Prints/Note.txt", "mapping_reasons": "Weekly task appears in course program timeline/themes. | Narrating/Storyboard task directly matches provided task brief. | Narrative workbook/booklet outputs align with workbook sample format. | Workbook deliverables align with booklet/workbook sample package. | Seminar milestones require presentation print pipeline. | Seminar submissions typically compiled in workbook/booklet format.", "confidence": "medium"}, {"task_index": "62", "part": "Pt. 2.2", "week_number": "14", "week_title": "Week 14-Narrative Coherence & Visual Precision", "date_1": "28-May", "date_2": "29-May", "task_type": "As Needed", "task_description": "Final checks on typological, architectural, and landscape coherence", "deadline": "Seminar II", "source_column": "224", "governing_folder": "0-0-Course Program", "primary_folder": "4-4-Course Modules", "related_folders": "0-0-Course Program | 4-4-Course Modules | 6-6-Booklet-and-Workbook-Samples | 7-7-Prints", "evidence_files": "0-Course Program/Madrid_Course_Program.docx | 4-Course Modules/Landscape/Landscape Design Work.pdf | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.pdf | 7-Prints/Note.txt", "mapping_reasons": "Weekly task appears in course program timeline/themes. | Design-development content aligns with architecture/landscape modules. | Output assembly/documentation aligns with booklet-workbook sample workflow. | Seminar milestones require presentation print pipeline. | Seminar submissions typically compiled in workbook/booklet format.", "confidence": "medium"}, {"task_index": "63", "part": "Pt. 2.2", "week_number": "14", "week_title": "Week 14-Narrative Coherence & Visual Precision", "date_1": "28-May", "date_2": "29-May", "task_type": "As Needed", "task_description": "Organizing deliverables into a communicative and graphic system", "deadline": "Seminar II", "source_column": "225", "governing_folder": "0-0-Course Program", "primary_folder": "7-7-Prints", "related_folders": "0-0-Course Program | 7-7-Prints | 6-6-Booklet-and-Workbook-Samples", "evidence_files": "0-Course Program/Madrid_Course_Program.docx | 7-Prints/Note.txt | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.pdf", "mapping_reasons": "Weekly task appears in course program timeline/themes. | Seminar milestones require presentation print pipeline. | Seminar submissions typically compiled in workbook/booklet format.", "confidence": "medium"}, {"task_index": "64", "part": "Pt. 2.2", "week_number": "14", "week_title": "Week 14-Narrative Coherence & Visual Precision", "date_1": "28-May", "date_2": "29-May", "task_type": "As Needed", "task_description": "Final material reviewed and adjusted for submission in Week 15", "deadline": "Seminar II", "source_column": "226", "governing_folder": "0-0-Course Program", "primary_folder": "4-4-Course Modules", "related_folders": "0-0-Course Program | 4-4-Course Modules | 6-6-Booklet-and-Workbook-Samples | 7-7-Prints", "evidence_files": "0-Course Program/Madrid_Course_Program.docx | 4-Course Modules/Landscape/Landscape Design Work.pdf | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.pdf | 7-Prints/Note.txt", "mapping_reasons": "Weekly task appears in course program timeline/themes. | Design-development content aligns with architecture/landscape modules. | Output assembly/documentation aligns with booklet-workbook sample workflow. | Seminar milestones require presentation print pipeline. | Seminar submissions typically compiled in workbook/booklet format.", "confidence": "medium"}];
+    const RAW_WEEKS = [{"part": "Pt 1.1", "week_number": "1", "week_title": "Week 1 - Initiating the Project - Understanding the Context and Tools", "date_1": "26-Feb", "date_2": "27-Feb", "other_dates": "", "all_dates": "26-Feb | 27-Feb"}, {"part": "Pt 1.1", "week_number": "2", "week_title": "Week 2 - Fragile Landscapes: Stakeholders and Urban Sensitivity", "date_1": "05-Mar", "date_2": "06-Mar", "other_dates": "", "all_dates": "05-Mar | 06-Mar"}, {"part": "Pt 1.1", "week_number": "3", "week_title": "Week 3 - From Layers to Systems: Urban Patterns and Logics", "date_1": "12-Mar", "date_2": "13-Mar", "other_dates": "", "all_dates": "12-Mar | 13-Mar"}, {"part": "Pt 1.1", "week_number": "4", "week_title": "Week 4 - Dynamic Cartographies: Linking Scales and Narratives", "date_1": "19-Mar", "date_2": "20-Mar", "other_dates": "", "all_dates": "19-Mar | 20-Mar"}, {"part": "Pt. 1.2", "week_number": "5", "week_title": "Week 5 - Priorities and Programs: Strategic Transitions", "date_1": "26/03/2026 - Graduations", "date_2": "27-Mar", "other_dates": "", "all_dates": "26/03/2026 - Graduations | 27-Mar"}, {"part": "Pt. 1.2", "week_number": "6", "week_title": "Week 6 - Zoom-In Logics: From Territory to Project", "date_1": "02-Apr", "date_2": "03/04/2026 - EBR Holiday", "other_dates": "", "all_dates": "02-Apr | 03/04/2026 - EBR Holiday"}, {"part": "Pt. 1.2", "week_number": "7", "week_title": "Week 7 - Narrative Diagrams and Design Futures", "date_1": "09-Apr", "date_2": "10-Apr", "other_dates": "", "all_dates": "09-Apr | 10-Apr"}, {"part": "Pt. 1.2", "week_number": "8", "week_title": "Week 8 - Strategic Visions for..", "date_1": "16-Apr", "date_2": "17-Apr", "other_dates": "", "all_dates": "16-Apr | 17-Apr"}, {"part": "Pt. 2.1", "week_number": "9", "week_title": "Week 9 - From Strategy to Form: Architecture as ...", "date_1": "23-Apr", "date_2": "24-Apr", "other_dates": "", "all_dates": "23-Apr | 24-Apr"}, {"part": "Pt. 2.1", "week_number": "10", "week_title": "Week 10 - Madrid Workshop Trip", "date_1": "30-Apr", "date_2": "01/05/2026 - Holiday", "other_dates": "", "all_dates": "30-Apr | 01/05/2026 - Holiday"}, {"part": "Pt. 2.1", "week_number": "11", "week_title": "Week 11 - Typologies as Tools ... & Territorial Intent Meets Spatial Form (I HAVE TO REORGANISE THIS WEEK!!) Its too much.", "date_1": "07-May", "date_2": "08-May", "other_dates": "", "all_dates": "07-May | 08-May"}, {"part": "Pt. 2.2", "week_number": "12", "week_title": "Week 12 - Designing the Heart of the Proposal", "date_1": "14-May", "date_2": "15-May", "other_dates": "", "all_dates": "14-May | 15-May"}, {"part": "Pt. 2.2", "week_number": "13", "week_title": "Week 13 - Materializing Ideas, Visualizing Systems", "date_1": "21-May", "date_2": "22-May", "other_dates": "", "all_dates": "21-May | 22-May"}, {"part": "Pt. 2.2", "week_number": "14", "week_title": "Week 14-Narrative Coherence & Visual Precision", "date_1": "28-May", "date_2": "29-May", "other_dates": "", "all_dates": "28-May | 29-May"}, {"part": "Pt. 2.2", "week_number": "15", "week_title": "Week 15 - Territorial Futures: Presenting a Vision for Tajuna Valley", "date_1": "04/06/2026 + Prof Ed Wall", "date_2": "05/06/2026 + Prof Ed Wall", "other_dates": "", "all_dates": "04/06/2026 + Prof Ed Wall | 05/06/2026 + Prof Ed Wall"}];
+    const RAW_TASK_FILES = [{"task_index": "1", "week_number": "1", "task_type": "Workbook", "task_description": "What is the name of the location youre working on?", "deadline": "Week 2", "high_conf_files": "", "medium_conf_files": "6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.idml | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.indd | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Document fonts/AcuminVariableConcept.otf | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Document fonts/AdobeFnt24.lst | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Document fonts/big-river-light.otf | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Links/01_Nature&Morphology.psd | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Links/Mountain-Cover.psd | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Links/Mountain-Cover1.psd | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Phase 1-Booklet Sample.indd", "low_conf_files": "6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Links/6b56c1c8269959cd9a7fdc74f2551dea.jpg | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Links/Logo_Politecnico_Milano.png | 2-Books/AA. VV. (2012) River. Space. Design.pdf | 2-Books/Ecological-Reparation.pdf | 2-Books/Examples from previous years/Sardinia-Arbatax.pdf | 2-Books/PUGLISI,+TRONCONI,+GORNATI_Le+nuove+forme+dell_abitare_Bassa+risoluzione.pdf | 2-Books/Planning and Design for future informal settlements_David Gouverneur.pdf | 2-Books/agroindustria metropolitana/Tav.3_Sezioni.pdf | 2-Books/agroindustria metropolitana/Tav.4_Cantina.pdf | 2-Books/agroindustria metropolitana/Tav1_Analisi.jpg | 2-Books/agroindustria metropolitana/Tav3_Sezioni.jpg | 2-Books/agroindustria metropolitana/Tav4_Cantina.jpg", "top_files_with_scores": "6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.idml (4.825) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.indd (4.700) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Document fonts/AcuminVariableConcept.otf (4.700) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Document fonts/AdobeFnt24.lst (4.700) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Document fonts/big-river-light.otf (4.700) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Links/01_Nature&Morphology.psd (4.700) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Links/Mountain-Cover.psd (4.700) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Links/Mountain-Cover1.psd (4.700) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Phase 1-Booklet Sample.indd (4.700) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Links/6b56c1c8269959cd9a7fdc74f2551dea.jpg (3.500) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Links/Logo_Politecnico_Milano.png (3.500) | 2-Books/AA. VV. (2012) River. Space. Design.pdf (1.600) | 2-Books/Ecological-Reparation.pdf (1.600) | 2-Books/Examples from previous years/Sardinia-Arbatax.pdf (1.600) | 2-Books/PUGLISI,+TRONCONI,+GORNATI_Le+nuove+forme+dell_abitare_Bassa+risoluzione.pdf (1.600)", "mapped_file_count": "21"}, {"task_index": "2", "week_number": "1", "task_type": "Workbook", "task_description": "SWOT Analysis", "deadline": "Week 4", "high_conf_files": "", "medium_conf_files": "6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.idml | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.indd | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Document fonts/AcuminVariableConcept.otf | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Document fonts/AdobeFnt24.lst | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Document fonts/big-river-light.otf | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Links/01_Nature&Morphology.psd | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Links/Mountain-Cover.psd | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Links/Mountain-Cover1.psd | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Phase 1-Booklet Sample.indd", "low_conf_files": "6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Links/6b56c1c8269959cd9a7fdc74f2551dea.jpg | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Links/Logo_Politecnico_Milano.png | 2-Books/AA. VV. (2012) River. Space. Design.pdf | 2-Books/Ecological-Reparation.pdf | 2-Books/Examples from previous years/Sardinia-Arbatax.pdf | 2-Books/PUGLISI,+TRONCONI,+GORNATI_Le+nuove+forme+dell_abitare_Bassa+risoluzione.pdf | 2-Books/Planning and Design for future informal settlements_David Gouverneur.pdf | 2-Books/agroindustria metropolitana/Tav.3_Sezioni.pdf | 2-Books/agroindustria metropolitana/Tav.4_Cantina.pdf | 2-Books/agroindustria metropolitana/Tav1_Analisi.jpg | 2-Books/agroindustria metropolitana/Tav3_Sezioni.jpg | 2-Books/agroindustria metropolitana/Tav4_Cantina.jpg", "top_files_with_scores": "6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.idml (4.700) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.indd (4.700) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Document fonts/AcuminVariableConcept.otf (4.700) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Document fonts/AdobeFnt24.lst (4.700) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Document fonts/big-river-light.otf (4.700) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Links/01_Nature&Morphology.psd (4.700) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Links/Mountain-Cover.psd (4.700) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Links/Mountain-Cover1.psd (4.700) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Phase 1-Booklet Sample.indd (4.700) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Links/6b56c1c8269959cd9a7fdc74f2551dea.jpg (3.500) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Links/Logo_Politecnico_Milano.png (3.500) | 2-Books/AA. VV. (2012) River. Space. Design.pdf (1.600) | 2-Books/Ecological-Reparation.pdf (1.600) | 2-Books/Examples from previous years/Sardinia-Arbatax.pdf (1.600) | 2-Books/PUGLISI,+TRONCONI,+GORNATI_Le+nuove+forme+dell_abitare_Bassa+risoluzione.pdf (1.600)", "mapped_file_count": "21"}, {"task_index": "3", "week_number": "1", "task_type": "Workbook", "task_description": "Narrating the Site: What is your first impression on the site? Construct visual and textual narratives that express the atmosphere, rhythm, and identity of the chosen territory. This process transforms observation into interpretation. The aim is to recognize the territory as a living archive of relationships, experiences, and histories.", "deadline": "Week 2", "high_conf_files": "5-Tasks/Essay II - Narrating the Site-Big Groups/Narrating the Site - Essay I.docx", "medium_conf_files": "6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.idml | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.indd | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Document fonts/AcuminVariableConcept.otf | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Document fonts/AdobeFnt24.lst | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Document fonts/big-river-light.otf | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Links/01_Nature&Morphology.psd | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Links/Mountain-Cover.psd | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Links/Mountain-Cover1.psd | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Phase 1-Booklet Sample.indd", "low_conf_files": "5-Tasks/Task I - Essay/01_Chapter 15_Ed Wall_PDF.pdf | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.pdf | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Links/6b56c1c8269959cd9a7fdc74f2551dea.jpg | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Links/Logo_Politecnico_Milano.png | 2-Books/AA. VV. (2012) River. Space. Design.pdf | 2-Books/Ecological-Reparation.pdf | 2-Books/Examples from previous years/Sardinia-Arbatax.pdf | 2-Books/PUGLISI,+TRONCONI,+GORNATI_Le+nuove+forme+dell_abitare_Bassa+risoluzione.pdf | 2-Books/Planning and Design for future informal settlements_David Gouverneur.pdf | 2-Books/agroindustria metropolitana/Tav.3_Sezioni.pdf | 2-Books/agroindustria metropolitana/Tav.4_Cantina.pdf | 2-Books/agroindustria metropolitana/Tav1_Analisi.jpg | 2-Books/agroindustria metropolitana/Tav3_Sezioni.jpg | 2-Books/agroindustria metropolitana/Tav4_Cantina.jpg", "top_files_with_scores": "5-Tasks/Essay II - Narrating the Site-Big Groups/Narrating the Site - Essay I.docx (10.498) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.idml (4.700) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.indd (4.700) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Document fonts/AcuminVariableConcept.otf (4.700) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Document fonts/AdobeFnt24.lst (4.700) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Document fonts/big-river-light.otf (4.700) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Links/01_Nature&Morphology.psd (4.700) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Links/Mountain-Cover.psd (4.700) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Links/Mountain-Cover1.psd (4.700) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Phase 1-Booklet Sample.indd (4.700) | 5-Tasks/Task I - Essay/01_Chapter 15_Ed Wall_PDF.pdf (3.877) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.pdf (3.595) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Links/6b56c1c8269959cd9a7fdc74f2551dea.jpg (3.500) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Links/Logo_Politecnico_Milano.png (3.500) | 2-Books/AA. VV. (2012) River. Space. Design.pdf (1.600)", "mapped_file_count": "24"}, {"task_index": "4", "week_number": "1", "task_type": "Workbook", "task_description": "Identify Local problems and define your StoryBoard", "deadline": "Week 4", "high_conf_files": "", "medium_conf_files": "6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.idml | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.indd | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Document fonts/AcuminVariableConcept.otf | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Document fonts/AdobeFnt24.lst | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Document fonts/big-river-light.otf | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Links/01_Nature&Morphology.psd | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Links/Mountain-Cover.psd | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Links/Mountain-Cover1.psd | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Phase 1-Booklet Sample.indd", "low_conf_files": "6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Links/6b56c1c8269959cd9a7fdc74f2551dea.jpg | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Links/Logo_Politecnico_Milano.png | 2-Books/AA. VV. (2012) River. Space. Design.pdf | 2-Books/Ecological-Reparation.pdf | 2-Books/Examples from previous years/Sardinia-Arbatax.pdf | 2-Books/Planning and Design for future informal settlements_David Gouverneur.pdf | 2-Books/agroindustria metropolitana/Tav.3_Sezioni.pdf | 2-Books/agroindustria metropolitana/Tav.4_Cantina.pdf | 2-Books/agroindustria metropolitana/Tav1_Analisi.jpg | 2-Books/agroindustria metropolitana/Tav3_Sezioni.jpg | 2-Books/agroindustria metropolitana/Tav4_Cantina.jpg", "top_files_with_scores": "6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.idml (4.700) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.indd (4.700) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Document fonts/AcuminVariableConcept.otf (4.700) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Document fonts/AdobeFnt24.lst (4.700) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Document fonts/big-river-light.otf (4.700) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Links/01_Nature&Morphology.psd (4.700) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Links/Mountain-Cover.psd (4.700) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Links/Mountain-Cover1.psd (4.700) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Phase 1-Booklet Sample.indd (4.700) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Links/6b56c1c8269959cd9a7fdc74f2551dea.jpg (3.500) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Links/Logo_Politecnico_Milano.png (3.500) | 2-Books/AA. VV. (2012) River. Space. Design.pdf (1.600) | 2-Books/Ecological-Reparation.pdf (1.600) | 2-Books/Examples from previous years/Sardinia-Arbatax.pdf (1.600) | 2-Books/Planning and Design for future informal settlements_David Gouverneur.pdf (1.600)", "mapped_file_count": "20"}, {"task_index": "5", "week_number": "1", "task_type": "Workbook", "task_description": "Who are the Stakeholders (Initial Analysis based on discussions on the class)", "deadline": "Week 2", "high_conf_files": "", "medium_conf_files": "6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.pdf | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.idml | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.indd | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Document fonts/AcuminVariableConcept.otf | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Document fonts/AdobeFnt24.lst | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Document fonts/big-river-light.otf | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Links/01_Nature&Morphology.psd | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Links/Mountain-Cover.psd | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Links/Mountain-Cover1.psd | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Phase 1-Booklet Sample.indd", "low_conf_files": "6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Links/6b56c1c8269959cd9a7fdc74f2551dea.jpg | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Links/Logo_Politecnico_Milano.png | 2-Books/PUGLISI,+TRONCONI,+GORNATI_Le+nuove+forme+dell_abitare_Bassa+risoluzione.pdf | 2-Books/AA. VV. (2012) River. Space. Design.pdf | 2-Books/Ecological-Reparation.pdf | 2-Books/Examples from previous years/Sardinia-Arbatax.pdf | 2-Books/Planning and Design for future informal settlements_David Gouverneur.pdf | 2-Books/agroindustria metropolitana/Tav.3_Sezioni.pdf | 2-Books/agroindustria metropolitana/Tav.4_Cantina.pdf | 2-Books/agroindustria metropolitana/Tav1_Analisi.jpg | 2-Books/agroindustria metropolitana/Tav3_Sezioni.jpg | 2-Books/agroindustria metropolitana/Tav4_Cantina.jpg", "top_files_with_scores": "6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.pdf (4.851) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.idml (4.700) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.indd (4.700) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Document fonts/AcuminVariableConcept.otf (4.700) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Document fonts/AdobeFnt24.lst (4.700) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Document fonts/big-river-light.otf (4.700) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Links/01_Nature&Morphology.psd (4.700) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Links/Mountain-Cover.psd (4.700) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Links/Mountain-Cover1.psd (4.700) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Phase 1-Booklet Sample.indd (4.700) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Links/6b56c1c8269959cd9a7fdc74f2551dea.jpg (3.500) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Links/Logo_Politecnico_Milano.png (3.500) | 2-Books/PUGLISI,+TRONCONI,+GORNATI_Le+nuove+forme+dell_abitare_Bassa+risoluzione.pdf (1.632) | 2-Books/AA. VV. (2012) River. Space. Design.pdf (1.600) | 2-Books/Ecological-Reparation.pdf (1.600)", "mapped_file_count": "22"}, {"task_index": "6", "week_number": "1", "task_type": "Workbook", "task_description": "Develop QGIS Base Map (initial data will be given) and Data Mining Sheet.", "deadline": "Week 2", "high_conf_files": "1-Innovative Course/GIS Links.docx | 1-Innovative Course/DATASHEET.xlsx", "medium_conf_files": "2-Books/1-s2.0-S0378377415300858-main.pdf | 0-Course Program/Madrid_Course_Program.docx | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.indd | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Document fonts/AcuminVariableConcept.otf | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Document fonts/AdobeFnt24.lst | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Document fonts/big-river-light.otf | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Links/01_Nature&Morphology.psd | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Links/Mountain-Cover.psd | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Links/Mountain-Cover1.psd | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Phase 1-Booklet Sample.indd | 2-Books/1960_Kevin_Lynch_The_Image_of_The_City_book.pdf | 2-Books/GLOSSARY ANNEX1_final 17-02-2020.pdf | 2-Books/5. Shane Villages as a global condition.docx | 2-Books/Notes Toward a History of Agrarian Urbanism.pdf | 2-Books/Rural Urban Narrative .pdf", "low_conf_files": "1-Innovative Course/Semantic package_Protocol Map.pdf | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Links/6b56c1c8269959cd9a7fdc74f2551dea.jpg | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Links/Logo_Politecnico_Milano.png | 7-Prints/Week-1-Maps/Madrid-V1/L.pdf | 7-Prints/Week-1-Maps/Madrid-V1/M.pdf | 7-Prints/Week-1-Maps/Madrid-V1/S.pdf | 7-Prints/Week-1-Maps/Madrid-V1/XL_compressed (3).pdf | 7-Prints/Week-1-Maps/Madrid-V2/G11_L_GREEN_GREY.pdf | 7-Prints/Week-1-Maps/Madrid-V2/G11_M_GREEN_GREY.pdf | 7-Prints/Week-1-Maps/Madrid-V2/G11_S_GREEN_GREY.pdf | 7-Prints/Week-1-Maps/Madrid-V2/G11_XL_GREEN_GREY.pdf | 1-Innovative Course/greengrey L.pdf | 1-Innovative Course/greengrey M.pdf | 1-Innovative Course/greengrey XL.pdf | 2-Books/PUGLISI,+TRONCONI,+GORNATI_Le+nuove+forme+dell_abitare_Bassa+risoluzione.pdf", "top_files_with_scores": "1-Innovative Course/GIS Links.docx (11.346) | 1-Innovative Course/DATASHEET.xlsx (7.300) | 2-Books/1-s2.0-S0378377415300858-main.pdf (5.203) | 0-Course Program/Madrid_Course_Program.docx (5.145) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.indd (4.700) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Document fonts/AcuminVariableConcept.otf (4.700) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Document fonts/AdobeFnt24.lst (4.700) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Document fonts/big-river-light.otf (4.700) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Links/01_Nature&Morphology.psd (4.700) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Links/Mountain-Cover.psd (4.700) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Links/Mountain-Cover1.psd (4.700) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Phase 1-Booklet Sample.indd (4.700) | 2-Books/1960_Kevin_Lynch_The_Image_of_The_City_book.pdf (4.455) | 2-Books/GLOSSARY ANNEX1_final 17-02-2020.pdf (4.443) | 2-Books/5. Shane Villages as a global condition.docx (4.417)", "mapped_file_count": "43"}, {"task_index": "7", "week_number": "1", "task_type": "Essay I", "task_description": "Prepare Essay II on book; (Tellme- Inaugural book) (Individual Work)", "deadline": "Week 4", "high_conf_files": "2-Books/TELLme-Inaugural-Book-1.pdf", "medium_conf_files": "", "low_conf_files": "5-Tasks/Task I - Essay/01_Chapter 15_Ed Wall_PDF.pdf | 5-Tasks/Essay I - Expectations-Individual/Expectations on the Course.docx | 5-Tasks/Essay II - Narrating the Site-Big Groups/Narrating the Site - Essay I.docx", "top_files_with_scores": "2-Books/TELLme-Inaugural-Book-1.pdf (12.179) | 5-Tasks/Task I - Essay/01_Chapter 15_Ed Wall_PDF.pdf (3.424) | 5-Tasks/Essay I - Expectations-Individual/Expectations on the Course.docx (3.400) | 5-Tasks/Essay II - Narrating the Site-Big Groups/Narrating the Site - Essay I.docx (3.400)", "mapped_file_count": "4"}, {"task_index": "8", "week_number": "1", "task_type": "Essay II", "task_description": "Prepare Essay I: \"What is your Expectation on the course?\" (Individual Work)", "deadline": "Week 2", "high_conf_files": "5-Tasks/Essay I - Expectations-Individual/Expectations on the Course.docx", "medium_conf_files": "", "low_conf_files": "5-Tasks/Essay II - Narrating the Site-Big Groups/Narrating the Site - Essay I.docx | 5-Tasks/Task III - Kevin Lynch Exercise/Questions.docx | 2-Books/AA. VV. (2012) River. Space. Design.pdf", "top_files_with_scores": "5-Tasks/Essay I - Expectations-Individual/Expectations on the Course.docx (9.900) | 5-Tasks/Essay II - Narrating the Site-Big Groups/Narrating the Site - Essay I.docx (3.400) | 5-Tasks/Task III - Kevin Lynch Exercise/Questions.docx (2.100) | 2-Books/AA. VV. (2012) River. Space. Design.pdf (1.600)", "mapped_file_count": "4"}, {"task_index": "9", "week_number": "1", "task_type": "Task I", "task_description": "Prepare Essay I: A post-landscape handbook on the script shared with you. Format is free.", "deadline": "Week 2", "high_conf_files": "", "medium_conf_files": "5-Tasks/Task I - Essay/01_Chapter 15_Ed Wall_PDF.pdf | 5-Tasks/Essay II - Narrating the Site-Big Groups/Narrating the Site - Essay I.docx | 2-Books/Rural Urban Narrative .pdf", "low_conf_files": "5-Tasks/Task III - Kevin Lynch Exercise/Esercitazione Lynch.docx | 5-Tasks/Essay I - Expectations-Individual/Expectations on the Course.docx | 2-Books/Waldheim_decamping detroit landscape.pdf", "top_files_with_scores": "5-Tasks/Task I - Essay/01_Chapter 15_Ed Wall_PDF.pdf (5.035) | 5-Tasks/Essay II - Narrating the Site-Big Groups/Narrating the Site - Essay I.docx (4.700) | 2-Books/Rural Urban Narrative .pdf (4.259) | 5-Tasks/Task III - Kevin Lynch Exercise/Esercitazione Lynch.docx (3.423) | 5-Tasks/Essay I - Expectations-Individual/Expectations on the Course.docx (3.400) | 2-Books/Waldheim_decamping detroit landscape.pdf (2.900)", "mapped_file_count": "6"}, {"task_index": "10", "week_number": "2", "task_type": "Task I", "task_description": "Kevin Lynch Exercise: Based on Kevin Lynch’s concept of imageability, identify paths, edges, districts, nodes, and landmarks to analyze how legibility and memory shape the urban form.", "deadline": "Week 4", "high_conf_files": "5-Tasks/Task III - Kevin Lynch Exercise/Esercitazione Lynch.docx | 2-Books/1960_Kevin_Lynch_The_Image_of_The_City_book.pdf | 5-Tasks/Task III - Kevin Lynch Exercise/Questions.docx | 2-Books/5. Shane Villages as a global condition.docx | 2-Books/GLOSSARY ANNEX1_final 17-02-2020.pdf", "medium_conf_files": "2-Books/TELLme-Inaugural-Book-1.pdf | 5-Tasks/Task I - Essay/01_Chapter 15_Ed Wall_PDF.pdf | 2-Books/[2011] Jerusalem + Water. Valleys_Routes_Rifts.pdf | 2-Books/Examples from previous years/MA-Thesis-A1 Templates-Arxhenda Lipovica.pdf | 0-Course Program/Madrid_Course_Program.docx | 5-Tasks/Essay II - Narrating the Site-Big Groups/Narrating the Site - Essay I.docx | 2-Books/1-s2.0-S0378377415300858-main.pdf", "low_conf_files": "2-Books/Waldheim_decamping detroit landscape.pdf | 2-Books/PUGLISI,+TRONCONI,+GORNATI_Le+nuove+forme+dell_abitare_Bassa+risoluzione.pdf", "top_files_with_scores": "5-Tasks/Task III - Kevin Lynch Exercise/Esercitazione Lynch.docx (22.222) | 2-Books/1960_Kevin_Lynch_The_Image_of_The_City_book.pdf (21.434) | 5-Tasks/Task III - Kevin Lynch Exercise/Questions.docx (12.054) | 2-Books/5. Shane Villages as a global condition.docx (7.560) | 2-Books/GLOSSARY ANNEX1_final 17-02-2020.pdf (7.044) | 2-Books/TELLme-Inaugural-Book-1.pdf (6.233) | 5-Tasks/Task I - Essay/01_Chapter 15_Ed Wall_PDF.pdf (5.753) | 2-Books/[2011] Jerusalem + Water. Valleys_Routes_Rifts.pdf (5.690) | 2-Books/Examples from previous years/MA-Thesis-A1 Templates-Arxhenda Lipovica.pdf (5.619) | 0-Course Program/Madrid_Course_Program.docx (5.510) | 5-Tasks/Essay II - Narrating the Site-Big Groups/Narrating the Site - Essay I.docx (4.874) | 2-Books/1-s2.0-S0378377415300858-main.pdf (4.500) | 2-Books/Waldheim_decamping detroit landscape.pdf (2.900) | 2-Books/PUGLISI,+TRONCONI,+GORNATI_Le+nuove+forme+dell_abitare_Bassa+risoluzione.pdf (1.626)", "mapped_file_count": "14"}, {"task_index": "11", "week_number": "2", "task_type": "Workbook", "task_description": "Stakeholder Analysis", "deadline": "Week 4", "high_conf_files": "", "medium_conf_files": "6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.pdf | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.indd | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Document fonts/AcuminVariableConcept.otf | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Document fonts/AdobeFnt24.lst | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Document fonts/big-river-light.otf | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Links/01_Nature&Morphology.psd | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Links/Mountain-Cover.psd | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Links/Mountain-Cover1.psd | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Phase 1-Booklet Sample.indd | 2-Books/GLOSSARY ANNEX1_final 17-02-2020.pdf", "low_conf_files": "6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Links/6b56c1c8269959cd9a7fdc74f2551dea.jpg | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Links/Logo_Politecnico_Milano.png | 2-Books/Waldheim_decamping detroit landscape.pdf", "top_files_with_scores": "6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.pdf (4.985) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.indd (4.700) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Document fonts/AcuminVariableConcept.otf (4.700) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Document fonts/AdobeFnt24.lst (4.700) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Document fonts/big-river-light.otf (4.700) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Links/01_Nature&Morphology.psd (4.700) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Links/Mountain-Cover.psd (4.700) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Links/Mountain-Cover1.psd (4.700) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Phase 1-Booklet Sample.indd (4.700) | 2-Books/GLOSSARY ANNEX1_final 17-02-2020.pdf (4.234) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Links/6b56c1c8269959cd9a7fdc74f2551dea.jpg (3.500) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Links/Logo_Politecnico_Milano.png (3.500) | 2-Books/Waldheim_decamping detroit landscape.pdf (2.900)", "mapped_file_count": "13"}, {"task_index": "12", "week_number": "2", "task_type": "A3", "task_description": "Green-Gray Infrastructure Maps XL & L (Big Group)", "deadline": "Week 4", "high_conf_files": "1-Innovative Course/greengrey L.pdf | 1-Innovative Course/greengrey M.pdf | 1-Innovative Course/greengrey XL.pdf | 7-Prints/Week-1-Maps/Madrid-V2/G11_L_GREEN_GREY.pdf | 7-Prints/Week-1-Maps/Madrid-V2/G11_M_GREEN_GREY.pdf | 7-Prints/Week-1-Maps/Madrid-V2/G11_S_GREEN_GREY.pdf | 7-Prints/Week-1-Maps/Madrid-V2/G11_XL_GREEN_GREY.pdf | 2-Books/1-s2.0-S0378377415300858-main.pdf | 0-Course Program/Madrid_Course_Program.docx", "medium_conf_files": "2-Books/TELLme-Inaugural-Book-1.pdf | 2-Books/GLOSSARY ANNEX1_final 17-02-2020.pdf | 2-Books/Examples from previous years/MA-Thesis-A1 Templates-Arxhenda Lipovica.pdf | 2-Books/Examples from previous years/MA-Thesis-Presentation-Arxhenda-Lipovica.pdf | 2-Books/Notes Toward a History of Agrarian Urbanism.pdf | 4-Course Modules/Landscape/Landscape Design Work.pdf | 2-Books/5. Shane Villages as a global condition.docx | 5-Tasks/Task I - Essay/01_Chapter 15_Ed Wall_PDF.pdf", "low_conf_files": "5-Tasks/Task III - Kevin Lynch Exercise/Esercitazione Lynch.docx | 2-Books/Rural Urban Narrative .pdf | 2-Books/[2010] Mumbai Studio. Creek forts.pdf | 2-Books/[2011] Jerusalem + Water. Valleys_Routes_Rifts.pdf | 5-Tasks/Essay II - Narrating the Site-Big Groups/Narrating the Site - Essay I.docx | 2-Books/1960_Kevin_Lynch_The_Image_of_The_City_book.pdf | 7-Prints/Week-1-Maps/Madrid-V1/L.pdf | 7-Prints/Week-1-Maps/Madrid-V1/M.pdf | 7-Prints/Week-1-Maps/Madrid-V1/S.pdf | 7-Prints/Week-1-Maps/Madrid-V1/XL_compressed (3).pdf | 1-Innovative Course/Ecosystem Services_Water_Distribution.pdf | 1-Innovative Course/GIS Links.docx | 1-Innovative Course/Semantic package_Protocol Map.pdf | 7-Prints/Note.txt | 1-Innovative Course/DATASHEET.xlsx", "top_files_with_scores": "1-Innovative Course/greengrey L.pdf (10.620) | 1-Innovative Course/greengrey M.pdf (10.620) | 1-Innovative Course/greengrey XL.pdf (10.620) | 7-Prints/Week-1-Maps/Madrid-V2/G11_L_GREEN_GREY.pdf (10.600) | 7-Prints/Week-1-Maps/Madrid-V2/G11_M_GREEN_GREY.pdf (10.600) | 7-Prints/Week-1-Maps/Madrid-V2/G11_S_GREEN_GREY.pdf (10.600) | 7-Prints/Week-1-Maps/Madrid-V2/G11_XL_GREEN_GREY.pdf (10.600) | 2-Books/1-s2.0-S0378377415300858-main.pdf (7.901) | 0-Course Program/Madrid_Course_Program.docx (7.742) | 2-Books/TELLme-Inaugural-Book-1.pdf (6.626) | 2-Books/GLOSSARY ANNEX1_final 17-02-2020.pdf (6.622) | 2-Books/Examples from previous years/MA-Thesis-A1 Templates-Arxhenda Lipovica.pdf (5.714) | 2-Books/Examples from previous years/MA-Thesis-Presentation-Arxhenda-Lipovica.pdf (5.482) | 2-Books/Notes Toward a History of Agrarian Urbanism.pdf (5.418) | 4-Course Modules/Landscape/Landscape Design Work.pdf (5.344)", "mapped_file_count": "32"}, {"task_index": "13", "week_number": "2", "task_type": "Essay IV", "task_description": "Prepare Essay 4 on \"Bay Lexicon\" Book. (Individual Work)", "deadline": "Week 11", "high_conf_files": "", "medium_conf_files": "5-Tasks/Task I - Essay/01_Chapter 15_Ed Wall_PDF.pdf | 2-Books/TELLme-Inaugural-Book-1.pdf | 5-Tasks/Essay II - Narrating the Site-Big Groups/Narrating the Site - Essay I.docx | 2-Books/Rural Urban Narrative .pdf", "low_conf_files": "5-Tasks/Task III - Kevin Lynch Exercise/Esercitazione Lynch.docx | 5-Tasks/Essay I - Expectations-Individual/Expectations on the Course.docx | 2-Books/Waldheim_decamping detroit landscape.pdf", "top_files_with_scores": "5-Tasks/Task I - Essay/01_Chapter 15_Ed Wall_PDF.pdf (5.637) | 2-Books/TELLme-Inaugural-Book-1.pdf (4.777) | 5-Tasks/Essay II - Narrating the Site-Big Groups/Narrating the Site - Essay I.docx (4.724) | 2-Books/Rural Urban Narrative .pdf (4.318) | 5-Tasks/Task III - Kevin Lynch Exercise/Esercitazione Lynch.docx (3.461) | 5-Tasks/Essay I - Expectations-Individual/Expectations on the Course.docx (3.400) | 2-Books/Waldheim_decamping detroit landscape.pdf (2.900)", "mapped_file_count": "7"}, {"task_index": "14", "week_number": "2", "task_type": "A1 & Workbook", "task_description": "First draft- Research and map the existing contexts", "deadline": "Week 5", "high_conf_files": "2-Books/1-s2.0-S0378377415300858-main.pdf", "medium_conf_files": "6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.idml | 2-Books/TELLme-Inaugural-Book-1.pdf | 2-Books/GLOSSARY ANNEX1_final 17-02-2020.pdf | 2-Books/Examples from previous years/MA-Thesis-A1 Templates-Arxhenda Lipovica.pdf | 0-Course Program/Madrid_Course_Program.docx | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.pdf | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.indd | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Document fonts/AcuminVariableConcept.otf | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Document fonts/AdobeFnt24.lst | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Document fonts/big-river-light.otf | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Links/01_Nature&Morphology.psd | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Links/Mountain-Cover.psd | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Links/Mountain-Cover1.psd | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Phase 1-Booklet Sample.indd | 2-Books/Rural Urban Narrative .pdf", "low_conf_files": "5-Tasks/Task I - Essay/01_Chapter 15_Ed Wall_PDF.pdf | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Links/6b56c1c8269959cd9a7fdc74f2551dea.jpg | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Links/Logo_Politecnico_Milano.png | 7-Prints/Week-1-Maps/Madrid-V1/L.pdf | 7-Prints/Week-1-Maps/Madrid-V1/M.pdf | 7-Prints/Week-1-Maps/Madrid-V1/S.pdf | 7-Prints/Week-1-Maps/Madrid-V1/XL_compressed (3).pdf | 7-Prints/Week-1-Maps/Madrid-V2/G11_L_GREEN_GREY.pdf | 7-Prints/Week-1-Maps/Madrid-V2/G11_M_GREEN_GREY.pdf | 7-Prints/Week-1-Maps/Madrid-V2/G11_S_GREEN_GREY.pdf | 7-Prints/Week-1-Maps/Madrid-V2/G11_XL_GREEN_GREY.pdf | 1-Innovative Course/GIS Links.docx | 1-Innovative Course/Semantic package_Protocol Map.pdf | 2-Books/[2010] Mumbai Studio. Creek forts.pdf | 2-Books/Waldheim_decamping detroit landscape.pdf", "top_files_with_scores": "2-Books/1-s2.0-S0378377415300858-main.pdf (7.236) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.idml (6.000) | 2-Books/TELLme-Inaugural-Book-1.pdf (5.635) | 2-Books/GLOSSARY ANNEX1_final 17-02-2020.pdf (5.576) | 2-Books/Examples from previous years/MA-Thesis-A1 Templates-Arxhenda Lipovica.pdf (5.529) | 0-Course Program/Madrid_Course_Program.docx (5.139) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.pdf (4.851) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.indd (4.700) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Document fonts/AcuminVariableConcept.otf (4.700) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Document fonts/AdobeFnt24.lst (4.700) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Document fonts/big-river-light.otf (4.700) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Links/01_Nature&Morphology.psd (4.700) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Links/Mountain-Cover.psd (4.700) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Links/Mountain-Cover1.psd (4.700) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Phase 1-Booklet Sample.indd (4.700)", "mapped_file_count": "40"}, {"task_index": "15", "week_number": "2", "task_type": "A1 & Workbook", "task_description": "First draft- Research and draw the existing landscape in as much detail as possible", "deadline": "Week 5", "high_conf_files": "", "medium_conf_files": "2-Books/1-s2.0-S0378377415300858-main.pdf | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.idml | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.pdf | 2-Books/TELLme-Inaugural-Book-1.pdf | 2-Books/GLOSSARY ANNEX1_final 17-02-2020.pdf | 2-Books/Examples from previous years/MA-Thesis-A1 Templates-Arxhenda Lipovica.pdf", "low_conf_files": "4-Course Modules/Landscape/Landscape Design Work.pdf | 2-Books/Rural Urban Narrative .pdf | 2-Books/[2010] Mumbai Studio. Creek forts.pdf | 2-Books/Waldheim_decamping detroit landscape.pdf | 7-Prints/Note.txt", "top_files_with_scores": "2-Books/1-s2.0-S0378377415300858-main.pdf (6.024) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.idml (6.000) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.pdf (4.851) | 2-Books/TELLme-Inaugural-Book-1.pdf (4.452) | 2-Books/GLOSSARY ANNEX1_final 17-02-2020.pdf (4.310) | 2-Books/Examples from previous years/MA-Thesis-A1 Templates-Arxhenda Lipovica.pdf (4.255) | 4-Course Modules/Landscape/Landscape Design Work.pdf (3.793) | 2-Books/Rural Urban Narrative .pdf (3.208) | 2-Books/[2010] Mumbai Studio. Creek forts.pdf (3.092) | 2-Books/Waldheim_decamping detroit landscape.pdf (2.900) | 7-Prints/Note.txt (2.000)", "mapped_file_count": "11"}, {"task_index": "16", "week_number": "2", "task_type": "Questions- Workbook", "task_description": "What is the important part of the landscape? You will not have time in this project to draw the whole landscape in detail, so choose an entrance, a threshold, a crossing, or part that is important to your project.", "deadline": "Week 5", "high_conf_files": "", "medium_conf_files": "2-Books/1-s2.0-S0378377415300858-main.pdf | 2-Books/TELLme-Inaugural-Book-1.pdf | 5-Tasks/Task III - Kevin Lynch Exercise/Questions.docx | 2-Books/GLOSSARY ANNEX1_final 17-02-2020.pdf | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.pdf | 2-Books/1960_Kevin_Lynch_The_Image_of_The_City_book.pdf", "low_conf_files": "2-Books/5. Shane Villages as a global condition.docx | 2-Books/Rural Urban Narrative .pdf | 2-Books/[2010] Mumbai Studio. Creek forts.pdf | 2-Books/lecture_water_26.0226.pptx | 2-Books/Waldheim_decamping detroit landscape.pdf", "top_files_with_scores": "2-Books/1-s2.0-S0378377415300858-main.pdf (5.618) | 2-Books/TELLme-Inaugural-Book-1.pdf (5.333) | 5-Tasks/Task III - Kevin Lynch Exercise/Questions.docx (5.028) | 2-Books/GLOSSARY ANNEX1_final 17-02-2020.pdf (4.966) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.pdf (4.885) | 2-Books/1960_Kevin_Lynch_The_Image_of_The_City_book.pdf (4.647) | 2-Books/5. Shane Villages as a global condition.docx (3.425) | 2-Books/Rural Urban Narrative .pdf (3.352) | 2-Books/[2010] Mumbai Studio. Creek forts.pdf (3.055) | 2-Books/lecture_water_26.0226.pptx (2.976) | 2-Books/Waldheim_decamping detroit landscape.pdf (2.900)", "mapped_file_count": "11"}, {"task_index": "17", "week_number": "2", "task_type": "Questions- Workbook", "task_description": "What spaces is the landscape made up from?", "deadline": "Week 5", "high_conf_files": "", "medium_conf_files": "5-Tasks/Task III - Kevin Lynch Exercise/Questions.docx | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.pdf | 2-Books/TELLme-Inaugural-Book-1.pdf | 2-Books/GLOSSARY ANNEX1_final 17-02-2020.pdf", "low_conf_files": "2-Books/Waldheim_decamping detroit landscape.pdf", "top_files_with_scores": "5-Tasks/Task III - Kevin Lynch Exercise/Questions.docx (5.028) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.pdf (4.851) | 2-Books/TELLme-Inaugural-Book-1.pdf (4.593) | 2-Books/GLOSSARY ANNEX1_final 17-02-2020.pdf (4.286) | 2-Books/Waldheim_decamping detroit landscape.pdf (2.900)", "mapped_file_count": "5"}, {"task_index": "18", "week_number": "2", "task_type": "Questions- Workbook", "task_description": "What materials is the landscape composed from?", "deadline": "Week 5", "high_conf_files": "", "medium_conf_files": "5-Tasks/Task III - Kevin Lynch Exercise/Questions.docx | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.pdf", "low_conf_files": "4-Course Modules/Landscape/Landscape Design Work.pdf | 2-Books/[2010] Mumbai Studio. Creek forts.pdf", "top_files_with_scores": "5-Tasks/Task III - Kevin Lynch Exercise/Questions.docx (5.028) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.pdf (4.851) | 4-Course Modules/Landscape/Landscape Design Work.pdf (3.048) | 2-Books/[2010] Mumbai Studio. Creek forts.pdf (2.984)", "mapped_file_count": "4"}, {"task_index": "19", "week_number": "3", "task_type": "Workbook", "task_description": "Hexagon Analysis (task)", "deadline": "Seminar I", "high_conf_files": "", "medium_conf_files": "", "low_conf_files": "6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.idml | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.indd | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.pdf | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Document fonts/AcuminVariableConcept.otf", "top_files_with_scores": "6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.idml (1.200) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.indd (1.200) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.pdf (1.200) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Document fonts/AcuminVariableConcept.otf (1.200)", "mapped_file_count": "4"}, {"task_index": "20", "week_number": "3", "task_type": "A3", "task_description": "Define your Bounding Boxes", "deadline": "Seminar I", "high_conf_files": "", "medium_conf_files": "", "low_conf_files": "7-Prints/Note.txt | 7-Prints/Week-1-Maps/Madrid-V1/L.pdf | 7-Prints/Week-1-Maps/Madrid-V1/M.pdf | 7-Prints/Week-1-Maps/Madrid-V1/S.pdf", "top_files_with_scores": "7-Prints/Note.txt (2.000) | 7-Prints/Week-1-Maps/Madrid-V1/L.pdf (2.000) | 7-Prints/Week-1-Maps/Madrid-V1/M.pdf (2.000) | 7-Prints/Week-1-Maps/Madrid-V1/S.pdf (2.000)", "mapped_file_count": "4"}, {"task_index": "21", "week_number": "3", "task_type": "A3", "task_description": "Green-Gray Infrastructure Maps M", "deadline": "Seminar I", "high_conf_files": "1-Innovative Course/greengrey L.pdf | 1-Innovative Course/greengrey M.pdf | 1-Innovative Course/greengrey XL.pdf | 7-Prints/Week-1-Maps/Madrid-V2/G11_L_GREEN_GREY.pdf | 7-Prints/Week-1-Maps/Madrid-V2/G11_M_GREEN_GREY.pdf | 7-Prints/Week-1-Maps/Madrid-V2/G11_S_GREEN_GREY.pdf | 7-Prints/Week-1-Maps/Madrid-V2/G11_XL_GREEN_GREY.pdf", "medium_conf_files": "2-Books/1-s2.0-S0378377415300858-main.pdf | 0-Course Program/Madrid_Course_Program.docx | 2-Books/Examples from previous years/MA-Thesis-A1 Templates-Arxhenda Lipovica.pdf | 2-Books/Examples from previous years/MA-Thesis-Presentation-Arxhenda-Lipovica.pdf | 2-Books/5. Shane Villages as a global condition.docx | 4-Course Modules/Landscape/Landscape Design Work.pdf", "low_conf_files": "7-Prints/Week-1-Maps/Madrid-V1/L.pdf | 7-Prints/Week-1-Maps/Madrid-V1/M.pdf | 7-Prints/Week-1-Maps/Madrid-V1/S.pdf | 7-Prints/Week-1-Maps/Madrid-V1/XL_compressed (3).pdf | 1-Innovative Course/Ecosystem Services_Water_Distribution.pdf | 1-Innovative Course/GIS Links.docx | 1-Innovative Course/Semantic package_Protocol Map.pdf | 7-Prints/Note.txt | 1-Innovative Course/DATASHEET.xlsx", "top_files_with_scores": "1-Innovative Course/greengrey L.pdf (10.620) | 1-Innovative Course/greengrey M.pdf (10.620) | 1-Innovative Course/greengrey XL.pdf (10.620) | 7-Prints/Week-1-Maps/Madrid-V2/G11_L_GREEN_GREY.pdf (10.600) | 7-Prints/Week-1-Maps/Madrid-V2/G11_M_GREEN_GREY.pdf (10.600) | 7-Prints/Week-1-Maps/Madrid-V2/G11_S_GREEN_GREY.pdf (10.600) | 7-Prints/Week-1-Maps/Madrid-V2/G11_XL_GREEN_GREY.pdf (10.600) | 2-Books/1-s2.0-S0378377415300858-main.pdf (5.538) | 0-Course Program/Madrid_Course_Program.docx (5.269) | 2-Books/Examples from previous years/MA-Thesis-A1 Templates-Arxhenda Lipovica.pdf (4.414) | 2-Books/Examples from previous years/MA-Thesis-Presentation-Arxhenda-Lipovica.pdf (4.182) | 2-Books/5. Shane Villages as a global condition.docx (4.081) | 4-Course Modules/Landscape/Landscape Design Work.pdf (4.030) | 7-Prints/Week-1-Maps/Madrid-V1/L.pdf (3.300) | 7-Prints/Week-1-Maps/Madrid-V1/M.pdf (3.300)", "mapped_file_count": "22"}, {"task_index": "22", "week_number": "3", "task_type": "Workbook", "task_description": "Which are the Competences that you need/lack?", "deadline": "Seminar I", "high_conf_files": "", "medium_conf_files": "", "low_conf_files": "6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.idml | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.indd | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.pdf | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Document fonts/AcuminVariableConcept.otf", "top_files_with_scores": "6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.idml (1.200) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.indd (1.200) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.pdf (1.200) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Document fonts/AcuminVariableConcept.otf (1.200)", "mapped_file_count": "4"}, {"task_index": "23", "week_number": "3", "task_type": "A3", "task_description": "Define the Protocol Maps that allow you to address the issues.", "deadline": "Seminar I", "high_conf_files": "1-Innovative Course/Semantic package_Protocol Map.pdf", "medium_conf_files": "", "low_conf_files": "7-Prints/Week-1-Maps/Madrid-V1/L.pdf | 7-Prints/Week-1-Maps/Madrid-V1/M.pdf | 7-Prints/Week-1-Maps/Madrid-V1/S.pdf | 7-Prints/Week-1-Maps/Madrid-V1/XL_compressed (3).pdf | 7-Prints/Week-1-Maps/Madrid-V2/G11_L_GREEN_GREY.pdf | 7-Prints/Week-1-Maps/Madrid-V2/G11_M_GREEN_GREY.pdf | 7-Prints/Week-1-Maps/Madrid-V2/G11_S_GREEN_GREY.pdf | 7-Prints/Week-1-Maps/Madrid-V2/G11_XL_GREEN_GREY.pdf | 1-Innovative Course/greengrey L.pdf | 1-Innovative Course/greengrey M.pdf | 1-Innovative Course/greengrey XL.pdf | 1-Innovative Course/GIS Links.docx | 1-Innovative Course/DATASHEET.xlsx | 1-Innovative Course/Ecosystem Services_Water_Distribution.pdf", "top_files_with_scores": "1-Innovative Course/Semantic package_Protocol Map.pdf (10.619) | 7-Prints/Week-1-Maps/Madrid-V1/L.pdf (3.300) | 7-Prints/Week-1-Maps/Madrid-V1/M.pdf (3.300) | 7-Prints/Week-1-Maps/Madrid-V1/S.pdf (3.300) | 7-Prints/Week-1-Maps/Madrid-V1/XL_compressed (3).pdf (3.300) | 7-Prints/Week-1-Maps/Madrid-V2/G11_L_GREEN_GREY.pdf (3.300) | 7-Prints/Week-1-Maps/Madrid-V2/G11_M_GREEN_GREY.pdf (3.300) | 7-Prints/Week-1-Maps/Madrid-V2/G11_S_GREEN_GREY.pdf (3.300) | 7-Prints/Week-1-Maps/Madrid-V2/G11_XL_GREEN_GREY.pdf (3.300) | 1-Innovative Course/greengrey L.pdf (3.194) | 1-Innovative Course/greengrey M.pdf (3.194) | 1-Innovative Course/greengrey XL.pdf (3.194) | 1-Innovative Course/GIS Links.docx (3.100) | 1-Innovative Course/DATASHEET.xlsx (1.800) | 1-Innovative Course/Ecosystem Services_Water_Distribution.pdf (1.800)", "mapped_file_count": "15"}, {"task_index": "24", "week_number": "4", "task_type": "A3", "task_description": "Map of Dynamics (Create a map that highlights the issues (by extracting the data from the Protocol Maps) to localize the project.) + Strategy Map", "deadline": "Week 5", "high_conf_files": "1-Innovative Course/Semantic package_Protocol Map.pdf", "medium_conf_files": "2-Books/1-s2.0-S0378377415300858-main.pdf | 0-Course Program/Madrid_Course_Program.docx | 2-Books/lecture_water_26.0226.pptx", "low_conf_files": "7-Prints/Week-1-Maps/Madrid-V1/L.pdf | 7-Prints/Week-1-Maps/Madrid-V1/M.pdf | 7-Prints/Week-1-Maps/Madrid-V1/S.pdf | 7-Prints/Week-1-Maps/Madrid-V1/XL_compressed (3).pdf | 7-Prints/Week-1-Maps/Madrid-V2/G11_L_GREEN_GREY.pdf | 7-Prints/Week-1-Maps/Madrid-V2/G11_M_GREEN_GREY.pdf | 7-Prints/Week-1-Maps/Madrid-V2/G11_S_GREEN_GREY.pdf | 7-Prints/Week-1-Maps/Madrid-V2/G11_XL_GREEN_GREY.pdf | 1-Innovative Course/greengrey L.pdf | 1-Innovative Course/greengrey M.pdf | 1-Innovative Course/greengrey XL.pdf | 1-Innovative Course/GIS Links.docx | 1-Innovative Course/DATASHEET.xlsx | 1-Innovative Course/Ecosystem Services_Water_Distribution.pdf", "top_files_with_scores": "1-Innovative Course/Semantic package_Protocol Map.pdf (10.945) | 2-Books/1-s2.0-S0378377415300858-main.pdf (5.790) | 0-Course Program/Madrid_Course_Program.docx (5.322) | 2-Books/lecture_water_26.0226.pptx (4.023) | 7-Prints/Week-1-Maps/Madrid-V1/L.pdf (3.300) | 7-Prints/Week-1-Maps/Madrid-V1/M.pdf (3.300) | 7-Prints/Week-1-Maps/Madrid-V1/S.pdf (3.300) | 7-Prints/Week-1-Maps/Madrid-V1/XL_compressed (3).pdf (3.300) | 7-Prints/Week-1-Maps/Madrid-V2/G11_L_GREEN_GREY.pdf (3.300) | 7-Prints/Week-1-Maps/Madrid-V2/G11_M_GREEN_GREY.pdf (3.300) | 7-Prints/Week-1-Maps/Madrid-V2/G11_S_GREEN_GREY.pdf (3.300) | 7-Prints/Week-1-Maps/Madrid-V2/G11_XL_GREEN_GREY.pdf (3.300) | 1-Innovative Course/greengrey L.pdf (3.194) | 1-Innovative Course/greengrey M.pdf (3.194) | 1-Innovative Course/greengrey XL.pdf (3.194)", "mapped_file_count": "18"}, {"task_index": "25", "week_number": "4", "task_type": "Task I", "task_description": "Which are the Identified local problems?", "deadline": "", "high_conf_files": "", "medium_conf_files": "", "low_conf_files": "0-Course Program/Madrid_Course_Program.docx | 4-Course Modules/Landscape/Landscape Design Work.pdf | 1-Innovative Course/DATASHEET.xlsx | 1-Innovative Course/Ecosystem Services_Water_Distribution.pdf", "top_files_with_scores": "0-Course Program/Madrid_Course_Program.docx (1.200) | 4-Course Modules/Landscape/Landscape Design Work.pdf (1.200) | 1-Innovative Course/DATASHEET.xlsx (0.900) | 1-Innovative Course/Ecosystem Services_Water_Distribution.pdf (0.900)", "mapped_file_count": "4"}, {"task_index": "26", "week_number": "4", "task_type": "Task II", "task_description": "Which are the Competences that you need /lack?", "deadline": "", "high_conf_files": "", "medium_conf_files": "", "low_conf_files": "0-Course Program/Madrid_Course_Program.docx | 4-Course Modules/Landscape/Landscape Design Work.pdf | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.idml | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.indd", "top_files_with_scores": "0-Course Program/Madrid_Course_Program.docx (1.200) | 4-Course Modules/Landscape/Landscape Design Work.pdf (1.200) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.idml (1.200) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.indd (1.200)", "mapped_file_count": "4"}, {"task_index": "27", "week_number": "4", "task_type": "Task III", "task_description": "SWOT Analysis", "deadline": "", "high_conf_files": "", "medium_conf_files": "", "low_conf_files": "5-Tasks/Task III - Kevin Lynch Exercise/Questions.docx | 0-Course Program/Madrid_Course_Program.docx | 4-Course Modules/Landscape/Landscape Design Work.pdf | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.idml", "top_files_with_scores": "5-Tasks/Task III - Kevin Lynch Exercise/Questions.docx (2.130) | 0-Course Program/Madrid_Course_Program.docx (1.200) | 4-Course Modules/Landscape/Landscape Design Work.pdf (1.200) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.idml (1.200)", "mapped_file_count": "4"}, {"task_index": "28", "week_number": "4", "task_type": "Task IV", "task_description": "Who are the Stakeholders", "deadline": "", "high_conf_files": "", "medium_conf_files": "", "low_conf_files": "0-Course Program/Madrid_Course_Program.docx | 4-Course Modules/Landscape/Landscape Design Work.pdf | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.idml | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.indd", "top_files_with_scores": "0-Course Program/Madrid_Course_Program.docx (1.200) | 4-Course Modules/Landscape/Landscape Design Work.pdf (1.200) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.idml (1.200) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.indd (1.200)", "mapped_file_count": "4"}, {"task_index": "29", "week_number": "4", "task_type": "Essay 1", "task_description": "Essay 2", "deadline": "Story Board", "high_conf_files": "", "medium_conf_files": "", "low_conf_files": "5-Tasks/Task I - Essay/01_Chapter 15_Ed Wall_PDF.pdf | 5-Tasks/Essay I - Expectations-Individual/Expectations on the Course.docx | 5-Tasks/Essay II - Narrating the Site-Big Groups/Narrating the Site - Essay I.docx | 5-Tasks/Task III - Kevin Lynch Exercise/Esercitazione Lynch.docx", "top_files_with_scores": "5-Tasks/Task I - Essay/01_Chapter 15_Ed Wall_PDF.pdf (3.430) | 5-Tasks/Essay I - Expectations-Individual/Expectations on the Course.docx (3.400) | 5-Tasks/Essay II - Narrating the Site-Big Groups/Narrating the Site - Essay I.docx (3.400) | 5-Tasks/Task III - Kevin Lynch Exercise/Esercitazione Lynch.docx (1.200)", "mapped_file_count": "4"}, {"task_index": "30", "week_number": "5", "task_type": "A3", "task_description": "General Strategy; (Based on the analysis and data gathered, develop your general strategy on resolving the problems identified for your site.)", "deadline": "Seminar I", "high_conf_files": "", "medium_conf_files": "", "low_conf_files": "7-Prints/Note.txt | 7-Prints/Week-1-Maps/Madrid-V1/L.pdf | 7-Prints/Week-1-Maps/Madrid-V1/M.pdf | 7-Prints/Week-1-Maps/Madrid-V1/S.pdf", "top_files_with_scores": "7-Prints/Note.txt (2.000) | 7-Prints/Week-1-Maps/Madrid-V1/L.pdf (2.000) | 7-Prints/Week-1-Maps/Madrid-V1/M.pdf (2.000) | 7-Prints/Week-1-Maps/Madrid-V1/S.pdf (2.000)", "mapped_file_count": "4"}, {"task_index": "31", "week_number": "5", "task_type": "A3", "task_description": "Identify your local strategy, and develop it in the focused scale.", "deadline": "Seminar I", "high_conf_files": "", "medium_conf_files": "", "low_conf_files": "7-Prints/Note.txt | 7-Prints/Week-1-Maps/Madrid-V1/L.pdf | 7-Prints/Week-1-Maps/Madrid-V1/M.pdf | 7-Prints/Week-1-Maps/Madrid-V1/S.pdf", "top_files_with_scores": "7-Prints/Note.txt (2.000) | 7-Prints/Week-1-Maps/Madrid-V1/L.pdf (2.000) | 7-Prints/Week-1-Maps/Madrid-V1/M.pdf (2.000) | 7-Prints/Week-1-Maps/Madrid-V1/S.pdf (2.000)", "mapped_file_count": "4"}, {"task_index": "32", "week_number": "5", "task_type": "Workbook", "task_description": "Strategical Development", "deadline": "Seminar I", "high_conf_files": "", "medium_conf_files": "", "low_conf_files": "6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.idml | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.indd | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.pdf | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Document fonts/AcuminVariableConcept.otf", "top_files_with_scores": "6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.idml (1.200) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.indd (1.200) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.pdf (1.200) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Document fonts/AcuminVariableConcept.otf (1.200)", "mapped_file_count": "4"}, {"task_index": "33", "week_number": "5", "task_type": "Workbook", "task_description": "Focus Area within the strategy", "deadline": "Seminar I", "high_conf_files": "", "medium_conf_files": "", "low_conf_files": "6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.idml | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.indd | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.pdf | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Document fonts/AcuminVariableConcept.otf", "top_files_with_scores": "6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.idml (1.200) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.indd (1.200) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.pdf (1.200) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Document fonts/AcuminVariableConcept.otf (1.200)", "mapped_file_count": "4"}, {"task_index": "34", "week_number": "5", "task_type": "Workbook", "task_description": "SDG & CBS", "deadline": "Seminar I", "high_conf_files": "", "medium_conf_files": "", "low_conf_files": "6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.idml | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.indd | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.pdf | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Document fonts/AcuminVariableConcept.otf", "top_files_with_scores": "6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.idml (1.200) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.indd (1.200) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.pdf (1.200) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Document fonts/AcuminVariableConcept.otf (1.200)", "mapped_file_count": "4"}, {"task_index": "35", "week_number": "5", "task_type": "A1", "task_description": "Masterplan", "deadline": "Seminar I", "high_conf_files": "", "medium_conf_files": "2-Books/agroindustria metropolitana/Tav.2_Masterplan.pdf | 2-Books/agroindustria metropolitana/Tav2_Masterplan.jpg", "low_conf_files": "7-Prints/Note.txt | 7-Prints/Week-1-Maps/Madrid-V1/L.pdf", "top_files_with_scores": "2-Books/agroindustria metropolitana/Tav.2_Masterplan.pdf (6.129) | 2-Books/agroindustria metropolitana/Tav2_Masterplan.jpg (6.129) | 7-Prints/Note.txt (1.200) | 7-Prints/Week-1-Maps/Madrid-V1/L.pdf (1.200)", "mapped_file_count": "4"}, {"task_index": "36", "week_number": "7", "task_type": "A1", "task_description": "Focus Areas Selected within Masterplan (Zoom in Masterplans)", "deadline": "Seminar I", "high_conf_files": "", "medium_conf_files": "2-Books/agroindustria metropolitana/Tav.2_Masterplan.pdf | 2-Books/agroindustria metropolitana/Tav2_Masterplan.jpg", "low_conf_files": "7-Prints/Note.txt | 7-Prints/Week-1-Maps/Madrid-V1/L.pdf", "top_files_with_scores": "2-Books/agroindustria metropolitana/Tav.2_Masterplan.pdf (6.129) | 2-Books/agroindustria metropolitana/Tav2_Masterplan.jpg (6.129) | 7-Prints/Note.txt (1.200) | 7-Prints/Week-1-Maps/Madrid-V1/L.pdf (1.200)", "mapped_file_count": "4"}, {"task_index": "37", "week_number": "7", "task_type": "Workbook", "task_description": "Selection of Focus Areas and Reasoning Behind", "deadline": "Seminar I", "high_conf_files": "", "medium_conf_files": "", "low_conf_files": "6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.idml | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.indd | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.pdf | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Document fonts/AcuminVariableConcept.otf", "top_files_with_scores": "6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.idml (1.200) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.indd (1.200) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.pdf (1.200) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Document fonts/AcuminVariableConcept.otf (1.200)", "mapped_file_count": "4"}, {"task_index": "38", "week_number": "8", "task_type": "A1", "task_description": "Development of Architectural Masterplans (Zoom in)", "deadline": "Seminar II", "high_conf_files": "", "medium_conf_files": "2-Books/agroindustria metropolitana/Tav.2_Masterplan.pdf | 2-Books/agroindustria metropolitana/Tav2_Masterplan.jpg", "low_conf_files": "7-Prints/Note.txt | 7-Prints/Week-1-Maps/Madrid-V1/L.pdf", "top_files_with_scores": "2-Books/agroindustria metropolitana/Tav.2_Masterplan.pdf (6.100) | 2-Books/agroindustria metropolitana/Tav2_Masterplan.jpg (6.100) | 7-Prints/Note.txt (1.200) | 7-Prints/Week-1-Maps/Madrid-V1/L.pdf (1.200)", "mapped_file_count": "4"}, {"task_index": "39", "week_number": "8", "task_type": "A1", "task_description": "Development of Landscape Masterplans (Zoom in)", "deadline": "Seminar II", "high_conf_files": "", "medium_conf_files": "2-Books/agroindustria metropolitana/Tav.2_Masterplan.pdf | 2-Books/agroindustria metropolitana/Tav2_Masterplan.jpg | 0-Course Program/Madrid_Course_Program.docx | 2-Books/Examples from previous years/MA-Thesis-A1 Templates-Arxhenda Lipovica.pdf", "low_conf_files": "", "top_files_with_scores": "2-Books/agroindustria metropolitana/Tav.2_Masterplan.pdf (6.100) | 2-Books/agroindustria metropolitana/Tav2_Masterplan.jpg (6.100) | 0-Course Program/Madrid_Course_Program.docx (4.346) | 2-Books/Examples from previous years/MA-Thesis-A1 Templates-Arxhenda Lipovica.pdf (4.245)", "mapped_file_count": "4"}, {"task_index": "40", "week_number": "8", "task_type": "Workbook", "task_description": "Sketches and diagrams- Design development process;", "deadline": "Seminar II", "high_conf_files": "", "medium_conf_files": "", "low_conf_files": "6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.idml | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.indd | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.pdf | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Document fonts/AcuminVariableConcept.otf", "top_files_with_scores": "6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.idml (1.200) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.indd (1.200) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.pdf (1.200) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Document fonts/AcuminVariableConcept.otf (1.200)", "mapped_file_count": "4"}, {"task_index": "41", "week_number": "8", "task_type": "Workbook", "task_description": "Conceptual physical models as a process of design development; + images and sketches in the workbook.", "deadline": "Seminar II", "high_conf_files": "", "medium_conf_files": "", "low_conf_files": "6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.idml | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.indd | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.pdf | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Document fonts/AcuminVariableConcept.otf", "top_files_with_scores": "6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.idml (1.200) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.indd (1.200) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.pdf (1.200) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Document fonts/AcuminVariableConcept.otf (1.200)", "mapped_file_count": "4"}, {"task_index": "42", "week_number": "8", "task_type": "Tasks", "task_description": "Essays", "deadline": "", "high_conf_files": "", "medium_conf_files": "", "low_conf_files": "5-Tasks/Task I - Essay/01_Chapter 15_Ed Wall_PDF.pdf | 5-Tasks/Essay I - Expectations-Individual/Expectations on the Course.docx | 5-Tasks/Essay II - Narrating the Site-Big Groups/Narrating the Site - Essay I.docx | 5-Tasks/Task III - Kevin Lynch Exercise/Esercitazione Lynch.docx", "top_files_with_scores": "5-Tasks/Task I - Essay/01_Chapter 15_Ed Wall_PDF.pdf (3.579) | 5-Tasks/Essay I - Expectations-Individual/Expectations on the Course.docx (3.400) | 5-Tasks/Essay II - Narrating the Site-Big Groups/Narrating the Site - Essay I.docx (3.400) | 5-Tasks/Task III - Kevin Lynch Exercise/Esercitazione Lynch.docx (1.200)", "mapped_file_count": "4"}, {"task_index": "43", "week_number": "9", "task_type": "As Needed", "task_description": "Draft Architectural Masterplan and Landscape Masterplan (zoomed-in)", "deadline": "Week 11", "high_conf_files": "", "medium_conf_files": "0-Course Program/Madrid_Course_Program.docx | 2-Books/agroindustria metropolitana/Tav.2_Masterplan.pdf | 2-Books/agroindustria metropolitana/Tav2_Masterplan.jpg | 2-Books/Notes Toward a History of Agrarian Urbanism.pdf | 2-Books/Examples from previous years/MA-Thesis-A1 Templates-Arxhenda Lipovica.pdf", "low_conf_files": "5-Tasks/Task I - Essay/01_Chapter 15_Ed Wall_PDF.pdf | 2-Books/[2011] Jerusalem + Water. Valleys_Routes_Rifts.pdf | 2-Books/Examples from previous years/MA-Thesis-Presentation-Arxhenda-Lipovica.pdf | 2-Books/lecture_water_26.0226.pptx", "top_files_with_scores": "0-Course Program/Madrid_Course_Program.docx (6.585) | 2-Books/agroindustria metropolitana/Tav.2_Masterplan.pdf (6.159) | 2-Books/agroindustria metropolitana/Tav2_Masterplan.jpg (6.159) | 2-Books/Notes Toward a History of Agrarian Urbanism.pdf (5.621) | 2-Books/Examples from previous years/MA-Thesis-A1 Templates-Arxhenda Lipovica.pdf (4.318) | 5-Tasks/Task I - Essay/01_Chapter 15_Ed Wall_PDF.pdf (3.992) | 2-Books/[2011] Jerusalem + Water. Valleys_Routes_Rifts.pdf (3.946) | 2-Books/Examples from previous years/MA-Thesis-Presentation-Arxhenda-Lipovica.pdf (3.923) | 2-Books/lecture_water_26.0226.pptx (3.923)", "mapped_file_count": "9"}, {"task_index": "44", "week_number": "9", "task_type": "As Needed", "task_description": "Initial sectional studies, spatial sketches, and landscape structuring", "deadline": "Week 11", "high_conf_files": "", "medium_conf_files": "0-Course Program/Madrid_Course_Program.docx | 2-Books/Notes Toward a History of Agrarian Urbanism.pdf | 2-Books/[2011] Jerusalem + Water. Valleys_Routes_Rifts.pdf | 2-Books/5. Shane Villages as a global condition.docx | 4-Course Modules/Landscape/Landscape Design Work.pdf", "low_conf_files": "2-Books/[2010] Mumbai Studio. Creek forts.pdf | 2-Books/Examples from previous years/MA-Thesis-Presentation-Arxhenda-Lipovica.pdf | 2-Books/lecture_water_26.0226.pptx | 5-Tasks/Task III - Kevin Lynch Exercise/Esercitazione Lynch.docx", "top_files_with_scores": "0-Course Program/Madrid_Course_Program.docx (6.315) | 2-Books/Notes Toward a History of Agrarian Urbanism.pdf (5.591) | 2-Books/[2011] Jerusalem + Water. Valleys_Routes_Rifts.pdf (5.246) | 2-Books/5. Shane Villages as a global condition.docx (4.087) | 4-Course Modules/Landscape/Landscape Design Work.pdf (4.039) | 2-Books/[2010] Mumbai Studio. Creek forts.pdf (4.000) | 2-Books/Examples from previous years/MA-Thesis-Presentation-Arxhenda-Lipovica.pdf (3.923) | 2-Books/lecture_water_26.0226.pptx (3.923) | 5-Tasks/Task III - Kevin Lynch Exercise/Esercitazione Lynch.docx (2.914)", "mapped_file_count": "9"}, {"task_index": "45", "week_number": "9", "task_type": "Workbook", "task_description": "Conceptual physical models as design exploration", "deadline": "Week 11", "high_conf_files": "", "medium_conf_files": "2-Books/Notes Toward a History of Agrarian Urbanism.pdf | 2-Books/[2011] Jerusalem + Water. Valleys_Routes_Rifts.pdf | 2-Books/lecture_water_26.0226.pptx | 2-Books/Examples from previous years/MA-Thesis-Presentation-Arxhenda-Lipovica.pdf", "low_conf_files": "2-Books/1960_Kevin_Lynch_The_Image_of_The_City_book.pdf | 2-Books/[2010] Mumbai Studio. Creek forts.pdf", "top_files_with_scores": "2-Books/Notes Toward a History of Agrarian Urbanism.pdf (4.594) | 2-Books/[2011] Jerusalem + Water. Valleys_Routes_Rifts.pdf (4.343) | 2-Books/lecture_water_26.0226.pptx (4.316) | 2-Books/Examples from previous years/MA-Thesis-Presentation-Arxhenda-Lipovica.pdf (4.279) | 2-Books/1960_Kevin_Lynch_The_Image_of_The_City_book.pdf (3.897) | 2-Books/[2010] Mumbai Studio. Creek forts.pdf (2.970)", "mapped_file_count": "6"}, {"task_index": "46", "week_number": "9", "task_type": "Workbook", "task_description": "Integration of typological thinking into design process", "deadline": "Week 11", "high_conf_files": "", "medium_conf_files": "2-Books/Notes Toward a History of Agrarian Urbanism.pdf | 2-Books/[2011] Jerusalem + Water. Valleys_Routes_Rifts.pdf | 2-Books/Examples from previous years/MA-Thesis-Presentation-Arxhenda-Lipovica.pdf | 2-Books/lecture_water_26.0226.pptx", "low_conf_files": "2-Books/1960_Kevin_Lynch_The_Image_of_The_City_book.pdf", "top_files_with_scores": "2-Books/Notes Toward a History of Agrarian Urbanism.pdf (4.562) | 2-Books/[2011] Jerusalem + Water. Valleys_Routes_Rifts.pdf (4.246) | 2-Books/Examples from previous years/MA-Thesis-Presentation-Arxhenda-Lipovica.pdf (4.223) | 2-Books/lecture_water_26.0226.pptx (4.223) | 2-Books/1960_Kevin_Lynch_The_Image_of_The_City_book.pdf (3.665)", "mapped_file_count": "5"}, {"task_index": "47", "week_number": "9", "task_type": "Workbook", "task_description": "Updates to project workbook with narrative development and visual thinking", "deadline": "Week 11", "high_conf_files": "", "medium_conf_files": "2-Books/Notes Toward a History of Agrarian Urbanism.pdf | 2-Books/[2011] Jerusalem + Water. Valleys_Routes_Rifts.pdf | 2-Books/Examples from previous years/MA-Thesis-Presentation-Arxhenda-Lipovica.pdf | 2-Books/lecture_water_26.0226.pptx", "low_conf_files": "2-Books/1960_Kevin_Lynch_The_Image_of_The_City_book.pdf | 2-Books/Rural Urban Narrative .pdf | 2-Books/Examples from previous years/MA-Thesis-A1 Templates-Arxhenda Lipovica.pdf", "top_files_with_scores": "2-Books/Notes Toward a History of Agrarian Urbanism.pdf (4.658) | 2-Books/[2011] Jerusalem + Water. Valleys_Routes_Rifts.pdf (4.294) | 2-Books/Examples from previous years/MA-Thesis-Presentation-Arxhenda-Lipovica.pdf (4.247) | 2-Books/lecture_water_26.0226.pptx (4.223) | 2-Books/1960_Kevin_Lynch_The_Image_of_The_City_book.pdf (3.778) | 2-Books/Rural Urban Narrative .pdf (3.646) | 2-Books/Examples from previous years/MA-Thesis-A1 Templates-Arxhenda Lipovica.pdf (3.465)", "mapped_file_count": "7"}, {"task_index": "48", "week_number": "11", "task_type": "As needed", "task_description": "Updated projects based on reviews", "deadline": "Week 12", "high_conf_files": "", "medium_conf_files": "", "low_conf_files": "7-Prints/Note.txt | 7-Prints/Week-1-Maps/Madrid-V1/L.pdf | 7-Prints/Week-1-Maps/Madrid-V1/M.pdf | 7-Prints/Week-1-Maps/Madrid-V1/S.pdf", "top_files_with_scores": "7-Prints/Note.txt (1.200) | 7-Prints/Week-1-Maps/Madrid-V1/L.pdf (1.200) | 7-Prints/Week-1-Maps/Madrid-V1/M.pdf (1.200) | 7-Prints/Week-1-Maps/Madrid-V1/S.pdf (1.200)", "mapped_file_count": "4"}, {"task_index": "49", "week_number": "11", "task_type": "Task II", "task_description": "Developed typological study and matrix within the design(sketches + diagrams)", "deadline": "Week 11", "high_conf_files": "", "medium_conf_files": "", "low_conf_files": "5-Tasks/Task III - Kevin Lynch Exercise/Esercitazione Lynch.docx | 5-Tasks/Essay I - Expectations-Individual/Expectations on the Course.docx | 5-Tasks/Task III - Kevin Lynch Exercise/Questions.docx | 4-Course Modules/Landscape/Landscape Design Work.pdf", "top_files_with_scores": "5-Tasks/Task III - Kevin Lynch Exercise/Esercitazione Lynch.docx (2.769) | 5-Tasks/Essay I - Expectations-Individual/Expectations on the Course.docx (2.157) | 5-Tasks/Task III - Kevin Lynch Exercise/Questions.docx (2.122) | 4-Course Modules/Landscape/Landscape Design Work.pdf (1.200)", "mapped_file_count": "4"}, {"task_index": "50", "week_number": "11", "task_type": "A1", "task_description": "Refined masterplan with integrated typologies", "deadline": "Week 11", "high_conf_files": "", "medium_conf_files": "2-Books/agroindustria metropolitana/Tav.2_Masterplan.pdf | 2-Books/agroindustria metropolitana/Tav2_Masterplan.jpg", "low_conf_files": "0-Course Program/Madrid_Course_Program.docx | 4-Course Modules/Landscape/Landscape Design Work.pdf", "top_files_with_scores": "2-Books/agroindustria metropolitana/Tav.2_Masterplan.pdf (6.129) | 2-Books/agroindustria metropolitana/Tav2_Masterplan.jpg (6.129) | 0-Course Program/Madrid_Course_Program.docx (1.200) | 4-Course Modules/Landscape/Landscape Design Work.pdf (1.200)", "mapped_file_count": "4"}, {"task_index": "51", "week_number": "11", "task_type": "Workbook", "task_description": "Section drawings exploring program relationships and material strategies", "deadline": "Week 11", "high_conf_files": "", "medium_conf_files": "", "low_conf_files": "2-Books/Notes Toward a History of Agrarian Urbanism.pdf | 2-Books/5. Shane Villages as a global condition.docx | 4-Course Modules/Landscape/Landscape Design Work.pdf | 2-Books/[2010] Mumbai Studio. Creek forts.pdf", "top_files_with_scores": "2-Books/Notes Toward a History of Agrarian Urbanism.pdf (3.655) | 2-Books/5. Shane Villages as a global condition.docx (3.176) | 4-Course Modules/Landscape/Landscape Design Work.pdf (3.140) | 2-Books/[2010] Mumbai Studio. Creek forts.pdf (3.049)", "mapped_file_count": "4"}, {"task_index": "52", "week_number": "11", "task_type": "Workbook", "task_description": "Conceptual and spatial models-in-progress", "deadline": "Week 11", "high_conf_files": "", "medium_conf_files": "", "low_conf_files": "6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.idml | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.indd | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.pdf | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Document fonts/AcuminVariableConcept.otf", "top_files_with_scores": "6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.idml (1.200) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.indd (1.200) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.pdf (1.200) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Document fonts/AcuminVariableConcept.otf (1.200)", "mapped_file_count": "4"}, {"task_index": "53", "week_number": "11", "task_type": "Workbook", "task_description": "Updated design narrative in project workbooks", "deadline": "Week 11", "high_conf_files": "", "medium_conf_files": "", "low_conf_files": "6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.idml | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.indd | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.pdf | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Document fonts/AcuminVariableConcept.otf", "top_files_with_scores": "6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.idml (1.200) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.indd (1.200) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.pdf (1.200) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Document fonts/AcuminVariableConcept.otf (1.200)", "mapped_file_count": "4"}, {"task_index": "54", "week_number": "12", "task_type": "Workbook", "task_description": "Identifying and deepening the focus area within the intervention zone", "deadline": "Seminar II", "high_conf_files": "", "medium_conf_files": "", "low_conf_files": "6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.idml | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.indd | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.pdf | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Document fonts/AcuminVariableConcept.otf", "top_files_with_scores": "6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.idml (1.200) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.indd (1.200) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.pdf (1.200) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Document fonts/AcuminVariableConcept.otf (1.200)", "mapped_file_count": "4"}, {"task_index": "55", "week_number": "12", "task_type": "Workbook", "task_description": "Defining program, atmosphere, and spatial qualities at the architectural and landscape level", "deadline": "Seminar II", "high_conf_files": "", "medium_conf_files": "", "low_conf_files": "2-Books/Examples from previous years/MA-Thesis-Presentation-Arxhenda-Lipovica.pdf | 2-Books/Waldheim_decamping detroit landscape.pdf | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.idml | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.indd", "top_files_with_scores": "2-Books/Examples from previous years/MA-Thesis-Presentation-Arxhenda-Lipovica.pdf (3.024) | 2-Books/Waldheim_decamping detroit landscape.pdf (2.900) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.idml (1.200) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.indd (1.200)", "mapped_file_count": "4"}, {"task_index": "56", "week_number": "12", "task_type": "Workbook", "task_description": "Sketching as design exploration: spaces of transition, thresholds, materiality", "deadline": "Seminar II", "high_conf_files": "", "medium_conf_files": "", "low_conf_files": "6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.idml | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.indd | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.pdf | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Document fonts/AcuminVariableConcept.otf", "top_files_with_scores": "6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.idml (1.200) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.indd (1.200) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.pdf (1.200) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Document fonts/AcuminVariableConcept.otf (1.200)", "mapped_file_count": "4"}, {"task_index": "57", "week_number": "12", "task_type": "Workbook", "task_description": "Defined focus area with narrative and functional logic", "deadline": "Seminar II", "high_conf_files": "", "medium_conf_files": "", "low_conf_files": "6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.idml | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.indd | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.pdf | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Document fonts/AcuminVariableConcept.otf", "top_files_with_scores": "6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.idml (1.200) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.indd (1.200) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.pdf (1.200) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Document fonts/AcuminVariableConcept.otf (1.200)", "mapped_file_count": "4"}, {"task_index": "58", "week_number": "12", "task_type": "Workbook", "task_description": "Drafted floor plans, sections, and key spatial diagrams", "deadline": "Seminar II", "high_conf_files": "", "medium_conf_files": "6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.idml", "low_conf_files": "4-Course Modules/Landscape/Landscape Design Work.pdf | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.indd | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.pdf", "top_files_with_scores": "6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.idml (4.729) | 4-Course Modules/Landscape/Landscape Design Work.pdf (3.029) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.indd (1.200) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.pdf (1.200)", "mapped_file_count": "4"}, {"task_index": "59", "week_number": "12", "task_type": "Workbook", "task_description": "Initial material palette or architectural atmosphere sketches", "deadline": "Seminar II", "high_conf_files": "", "medium_conf_files": "", "low_conf_files": "6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.idml | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.indd | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.pdf | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Document fonts/AcuminVariableConcept.otf", "top_files_with_scores": "6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.idml (1.200) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.indd (1.200) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.pdf (1.200) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Document fonts/AcuminVariableConcept.otf (1.200)", "mapped_file_count": "4"}, {"task_index": "60", "week_number": "12", "task_type": "Workbook", "task_description": "Updated Typology integration in workbook (refined section of atlas)", "deadline": "Seminar II", "high_conf_files": "", "medium_conf_files": "", "low_conf_files": "4-Course Modules/Landscape/Landscape Design Work.pdf | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.idml | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.indd | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.pdf", "top_files_with_scores": "4-Course Modules/Landscape/Landscape Design Work.pdf (3.093) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.idml (1.200) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.indd (1.200) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.pdf (1.200)", "mapped_file_count": "4"}, {"task_index": "61", "week_number": "12", "task_type": "Workbook", "task_description": "Storyboard or user experience diagram (in progress)", "deadline": "Seminar II", "high_conf_files": "", "medium_conf_files": "", "low_conf_files": "6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.idml | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.indd | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.pdf | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Document fonts/AcuminVariableConcept.otf", "top_files_with_scores": "6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.idml (1.200) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.indd (1.200) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.pdf (1.200) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Document fonts/AcuminVariableConcept.otf (1.200)", "mapped_file_count": "4"}, {"task_index": "62", "week_number": "14", "task_type": "As Needed", "task_description": "Final checks on typological, architectural, and landscape coherence", "deadline": "Seminar II", "high_conf_files": "", "medium_conf_files": "", "low_conf_files": "0-Course Program/Madrid_Course_Program.docx | 4-Course Modules/Landscape/Landscape Design Work.pdf | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.idml | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.indd", "top_files_with_scores": "0-Course Program/Madrid_Course_Program.docx (1.200) | 4-Course Modules/Landscape/Landscape Design Work.pdf (1.200) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.idml (1.200) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.indd (1.200)", "mapped_file_count": "4"}, {"task_index": "63", "week_number": "14", "task_type": "As Needed", "task_description": "Organizing deliverables into a communicative and graphic system", "deadline": "Seminar II", "high_conf_files": "", "medium_conf_files": "", "low_conf_files": "7-Prints/Note.txt | 7-Prints/Week-1-Maps/Madrid-V1/L.pdf | 7-Prints/Week-1-Maps/Madrid-V1/M.pdf | 7-Prints/Week-1-Maps/Madrid-V1/S.pdf", "top_files_with_scores": "7-Prints/Note.txt (1.200) | 7-Prints/Week-1-Maps/Madrid-V1/L.pdf (1.200) | 7-Prints/Week-1-Maps/Madrid-V1/M.pdf (1.200) | 7-Prints/Week-1-Maps/Madrid-V1/S.pdf (1.200)", "mapped_file_count": "4"}, {"task_index": "64", "week_number": "14", "task_type": "As Needed", "task_description": "Final material reviewed and adjusted for submission in Week 15", "deadline": "Seminar II", "high_conf_files": "", "medium_conf_files": "", "low_conf_files": "0-Course Program/Madrid_Course_Program.docx | 4-Course Modules/Landscape/Landscape Design Work.pdf | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.idml | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.indd", "top_files_with_scores": "0-Course Program/Madrid_Course_Program.docx (1.200) | 4-Course Modules/Landscape/Landscape Design Work.pdf (1.200) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.idml (1.200) | 6-Booklet-and-Workbook-Samples/Phase one-indesign Folder/Analysis.indd (1.200)", "mapped_file_count": "4"}];
+
+    function splitItems(value) {
+      return String(value || "")
+        .split(" | ")
+        .map((s) => s.trim())
+        .filter(Boolean);
+    }
+
+    function stripScoreSuffix(fileText) {
+      return String(fileText || "").replace(/\s*\((\d+(\.\d+)?)\)\s*$/, "").trim();
+    }
+
+    function fileBaseName(fileText) {
+      const clean = stripScoreSuffix(fileText);
+      if (!clean) return "";
+      const parts = clean.split("/");
+      return parts[parts.length - 1] || clean;
+    }
+
+    function shortenText(text, maxLen) {
+      const raw = String(text || "").trim();
+      if (!raw || raw.length <= maxLen) return raw;
+      return `${raw.slice(0, Math.max(0, maxLen - 1)).trimEnd()}…`;
+    }
+
+    function buildTaskBrief(task, topFiles) {
+      const reasons = splitItems(task.mapping_reasons);
+      const firstReason = shortenText((reasons[0] || "").replace(/[.。]+$/, ""), 60);
+      const topFileName = fileBaseName((topFiles || [])[0] || "");
+
+      const clauses = [];
+      if (task.task_type) clauses.push(`输出类型：${task.task_type}`);
+      if (task.primary_folder) clauses.push(`参考目录：${task.primary_folder}`);
+      if (topFileName) clauses.push(`优先文件：${topFileName}`);
+      if (firstReason) clauses.push(`映射依据：${firstReason}`);
+      if (task.deadline) clauses.push(`截止：${task.deadline}`);
+
+      if (!clauses.length) return "依据关联文件完成本任务的本周输出。";
+      return shortenText(clauses.join("；"), 180);
+    }
+
+    const TASK_FILE_BY_ID = new Map(
+      RAW_TASK_FILES.map((r) => [String(r.task_index || ""), r])
+    );
+
+    const DAY_MS = 24 * 60 * 60 * 1000;
+    const MONTH_INDEX = {
+      jan: 0,
+      feb: 1,
+      mar: 2,
+      apr: 3,
+      may: 4,
+      jun: 5,
+      jul: 6,
+      aug: 7,
+      sep: 8,
+      oct: 9,
+      nov: 10,
+      dec: 11,
+    };
+
+    function toStartOfDay(date) {
+      return new Date(date.getFullYear(), date.getMonth(), date.getDate());
+    }
+
+    const TODAY = toStartOfDay(new Date());
+    const TODAY_MS = TODAY.getTime();
+    const GUIDE_STORAGE_KEY = "cities_task_guide_dismissed_v1";
+
+    function parseDateFromText(text, fallbackYear) {
+      const raw = String(text || "").trim();
+      if (!raw) return null;
+
+      const slash = raw.match(/(\d{1,2})\s*\/\s*(\d{1,2})\s*\/\s*(20\d{2})/);
+      if (slash) {
+        const day = Number.parseInt(slash[1], 10);
+        const month = Number.parseInt(slash[2], 10) - 1;
+        const year = Number.parseInt(slash[3], 10);
+        if (Number.isFinite(day) && Number.isFinite(month) && Number.isFinite(year)) {
+          return new Date(year, month, day);
+        }
+      }
+
+      const textMonth = raw.match(/(\d{1,2})\s*-\s*([A-Za-z]{3,})/);
+      if (textMonth) {
+        const day = Number.parseInt(textMonth[1], 10);
+        const monthKey = textMonth[2].slice(0, 3).toLowerCase();
+        const month = MONTH_INDEX[monthKey];
+        if (Number.isFinite(day) && Number.isFinite(month)) {
+          return new Date(fallbackYear, month, day);
+        }
+      }
+
+      return null;
+    }
+
+    function detectCourseYear(rows) {
+      const years = [];
+      rows.forEach((w) => {
+        [w.date_1, w.date_2, w.other_dates, w.all_dates].forEach((value) => {
+          const matches = String(value || "").match(/20\d{2}/g) || [];
+          matches.forEach((y) => years.push(Number.parseInt(y, 10)));
+        });
+      });
+      if (!years.length) return TODAY.getFullYear();
+
+      const counts = new Map();
+      years.forEach((y) => {
+        counts.set(y, (counts.get(y) || 0) + 1);
+      });
+      return [...counts.entries()].sort((a, b) => b[1] - a[1])[0][0];
+    }
+
+    function extractDateTokens(value) {
+      return String(value || "")
+        .split("|")
+        .map((x) => x.trim())
+        .filter(Boolean);
+    }
+
+    function formatDateYmd(ms) {
+      if (!Number.isFinite(ms)) return "-";
+      const d = new Date(ms);
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return `${y}-${m}-${day}`;
+    }
+
+    function formatDateRange(startMs, endMs) {
+      if (!Number.isFinite(startMs)) return "-";
+      if (!Number.isFinite(endMs) || startMs === endMs) return formatDateYmd(startMs);
+      return `${formatDateYmd(startMs)} ~ ${formatDateYmd(endMs)}`;
+    }
+
+    function extractWeekNo(text) {
+      const match = String(text || "").match(/week\s*(\d+)/i);
+      if (!match) return "";
+      const n = Number.parseInt(match[1], 10);
+      return Number.isFinite(n) ? String(n) : "";
+    }
+
+    const COURSE_YEAR = detectCourseYear(RAW_WEEKS);
+
+    const WEEKS = RAW_WEEKS.map((w) => {
+      const weekInt = Number.parseInt(w.week_number, 10) || 999;
+      const parsed = [w.date_1, w.date_2, w.other_dates, w.all_dates]
+        .flatMap((value) => extractDateTokens(value))
+        .map((token) => parseDateFromText(token, COURSE_YEAR))
+        .filter(Boolean)
+        .map((d) => d.getTime())
+        .sort((a, b) => a - b);
+
+      return {
+        ...w,
+        weekInt,
+        startDateMs: parsed.length ? parsed[0] : null,
+        endDateMs: parsed.length ? parsed[parsed.length - 1] : null,
+      };
+    }).sort((a, b) => a.weekInt - b.weekInt);
+
+    const WEEK_BY_NO = new Map(WEEKS.map((w) => [String(w.week_number || ""), w]));
+
+    function resolveDeadlineDateMs(deadline) {
+      const weekNo = extractWeekNo(deadline);
+      if (!weekNo) return null;
+      const week = WEEK_BY_NO.get(weekNo);
+      if (!week || !Number.isFinite(week.endDateMs)) return null;
+      return week.endDateMs;
+    }
+
+    const TASKS = RAW_TASKS.map((t) => {
+      const relatedArray = splitItems(t.related_folders);
+      const deep = TASK_FILE_BY_ID.get(String(t.task_index || "")) || {};
+      const deadlineWeekNo = extractWeekNo(t.deadline);
+      const deadlineDateMs = resolveDeadlineDateMs(t.deadline);
+      const highFiles = splitItems(deep.high_conf_files);
+      const mediumFiles = splitItems(deep.medium_conf_files);
+      const lowFiles = splitItems(deep.low_conf_files);
+      const topFiles = splitItems(deep.top_files_with_scores);
+      const mappedFileCount = Number.parseInt(deep.mapped_file_count, 10) || 0;
+      const taskBrief = buildTaskBrief(t, topFiles);
+      const dueSoon = Number.isFinite(deadlineDateMs)
+        && deadlineDateMs >= TODAY_MS
+        && deadlineDateMs <= (TODAY_MS + 7 * DAY_MS);
+      const overdue = Number.isFinite(deadlineDateMs) && deadlineDateMs < TODAY_MS;
+
+      return {
+        ...t,
+        weekInt: Number.parseInt(t.week_number, 10) || 999,
+        taskInt: Number.parseInt(t.task_index, 10) || 0,
+        relatedArray,
+        mappedFileCount,
+        highFiles,
+        mediumFiles,
+        lowFiles,
+        topFiles,
+        taskBrief,
+        deadlineWeekNo,
+        deadlineDateMs,
+        dueSoon,
+        overdue,
+      };
+    }).sort((a, b) => (a.weekInt - b.weekInt) || (a.taskInt - b.taskInt));
+
+    const state = {
+      week: "all",
+      type: "all",
+      primary: "all",
+      related: "all",
+      query: "",
+      selectedTaskIndex: "",
+      collapsedWeeks: {},
+      collapseSeed: "",
+      overviewCollapsed: true,
+      filtersCollapsed: true,
+    };
+
+    const refs = {
+      statTasks: document.getElementById("statTasks"),
+      statWeeks: document.getElementById("statWeeks"),
+      statCurrentWeek: document.getElementById("statCurrentWeek"),
+      statDueSoon: document.getElementById("statDueSoon"),
+      statVisible: document.getElementById("statVisible"),
+      timeNote: document.getElementById("timeNote"),
+      quickGuide: document.getElementById("quickGuide"),
+      closeGuideBtn: document.getElementById("closeGuideBtn"),
+      showGuideBtn: document.getElementById("showGuideBtn"),
+      filtersPanel: document.getElementById("filtersPanel"),
+      toggleFiltersBtn: document.getElementById("toggleFiltersBtn"),
+      weekFilter: document.getElementById("weekFilter"),
+      typeFilter: document.getElementById("typeFilter"),
+      primaryFilter: document.getElementById("primaryFilter"),
+      relatedFilter: document.getElementById("relatedFilter"),
+      searchBox: document.getElementById("searchBox"),
+      resetBtn: document.getElementById("resetBtn"),
+      mainLayout: document.getElementById("mainLayout"),
+      overviewPanel: document.getElementById("overviewPanel"),
+      toggleOverviewBtn: document.getElementById("toggleOverviewBtn"),
+      weekCards: document.getElementById("weekCards"),
+      taskGroups: document.getElementById("taskGroups"),
+      detailBox: document.getElementById("detailBox"),
+      tableHint: document.getElementById("tableHint"),
+      expandVisibleBtn: document.getElementById("expandVisibleBtn"),
+      collapseVisibleBtn: document.getElementById("collapseVisibleBtn"),
+    };
+
+    function esc(text) {
+      return String(text || "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#39;");
+    }
+
+    function uniqueValues(values) {
+      return [...new Set(values.filter(Boolean))];
+    }
+
+    function setSelectOptions(selectEl, values, allLabel) {
+      const prev = selectEl.value || "all";
+      const options = [`<option value="all">${esc(allLabel)}</option>`]
+        .concat(values.map((v) => `<option value="${esc(v)}">${esc(v)}</option>`));
+      selectEl.innerHTML = options.join("");
+      if (values.includes(prev)) {
+        selectEl.value = prev;
+      } else {
+        selectEl.value = "all";
+      }
+    }
+
+    function populateFilters() {
+      const weeks = uniqueValues(TASKS.map((t) => t.week_number))
+        .sort((a, b) => (Number.parseInt(a, 10) || 999) - (Number.parseInt(b, 10) || 999));
+      const types = uniqueValues(TASKS.map((t) => t.task_type)).sort();
+      const primaryFolders = uniqueValues(TASKS.map((t) => t.primary_folder)).sort();
+      const relatedFolders = uniqueValues(TASKS.flatMap((t) => t.relatedArray)).sort();
+
+      setSelectOptions(refs.weekFilter, weeks, "全部周次");
+      setSelectOptions(refs.typeFilter, types, "全部类型");
+      setSelectOptions(refs.primaryFilter, primaryFolders, "全部主文件夹");
+      setSelectOptions(refs.relatedFilter, relatedFolders, "全部相关文件夹");
+    }
+
+    function matches(task, ignoreWeek = false) {
+      if (!ignoreWeek && state.week !== "all" && task.week_number !== state.week) return false;
+      if (state.type !== "all" && task.task_type !== state.type) return false;
+      if (state.primary !== "all" && task.primary_folder !== state.primary) return false;
+      if (state.related !== "all" && !task.relatedArray.includes(state.related)) return false;
+
+      const q = state.query.trim().toLowerCase();
+      if (!q) return true;
+
+      const hay = [
+        task.task_description,
+        task.taskBrief,
+        task.task_type,
+        task.week_title,
+        task.deadline,
+        task.primary_folder,
+        task.related_folders,
+        task.mapping_reasons,
+        task.evidence_files,
+        task.topFiles.join(" "),
+      ].join(" ").toLowerCase();
+      return hay.includes(q);
+    }
+
+    function getVisibleTasks() {
+      return TASKS.filter((task) => matches(task));
+    }
+
+    function sortWeekNos(weeks) {
+      return weeks.slice().sort((a, b) => (Number.parseInt(a, 10) || 999) - (Number.parseInt(b, 10) || 999));
+    }
+
+    function getVisibleWeekNos(visible) {
+      return sortWeekNos(uniqueValues(visible.map((t) => t.week_number)));
+    }
+
+    function collapseSeed(visibleWeekNos) {
+      return [
+        state.week,
+        state.type,
+        state.primary,
+        state.related,
+        state.query.trim().toLowerCase(),
+        visibleWeekNos.join(","),
+      ].join("||");
+    }
+
+    function ensureCollapseDefaults(visibleWeekNos) {
+      const seed = collapseSeed(visibleWeekNos);
+      if (seed === state.collapseSeed && Object.keys(state.collapsedWeeks).length) return;
+
+      const next = {};
+      visibleWeekNos.forEach((w) => {
+        next[w] = true;
+      });
+
+      let expandWeek = null;
+      if (state.week !== "all" && visibleWeekNos.includes(state.week)) {
+        expandWeek = state.week;
+      } else if (visibleWeekNos.length) {
+        // week=all 时，默认只展开当前可见列表中的第一个周
+        expandWeek = visibleWeekNos[0];
+      }
+      if (expandWeek) next[expandWeek] = false;
+
+      state.collapsedWeeks = next;
+      state.collapseSeed = seed;
+    }
+
+    function computeTimeContext() {
+      const datedWeeks = WEEKS
+        .filter((w) => Number.isFinite(w.startDateMs))
+        .slice()
+        .sort((a, b) => a.startDateMs - b.startDateMs);
+      const todayText = formatDateYmd(TODAY_MS);
+
+      if (!datedWeeks.length) {
+        return {
+          currentWeekNo: "",
+          pillText: "当前周 未识别",
+          noteText: `今天 ${todayText}；未识别到周次日期，无法判断当前周。`,
+        };
+      }
+
+      if (TODAY_MS < datedWeeks[0].startDateMs) {
+        const next = datedWeeks[0];
+        return {
+          currentWeekNo: String(next.week_number || ""),
+          pillText: "当前周 未开始",
+          noteText: `今天 ${todayText}；课程尚未开始，最近周次为 Week ${next.week_number}（${formatDateRange(next.startDateMs, next.endDateMs)}）。`,
+        };
+      }
+
+      for (let i = 0; i < datedWeeks.length; i += 1) {
+        const cur = datedWeeks[i];
+        const nextStart = i < datedWeeks.length - 1 ? datedWeeks[i + 1].startDateMs : Number.POSITIVE_INFINITY;
+        if (TODAY_MS >= cur.startDateMs && TODAY_MS < nextStart) {
+          return {
+            currentWeekNo: String(cur.week_number || ""),
+            pillText: `当前周 Week ${cur.week_number}`,
+            noteText: `今天 ${todayText}；当前处于 Week ${cur.week_number}（${formatDateRange(cur.startDateMs, cur.endDateMs)}）。`,
+          };
+        }
+      }
+
+      const last = datedWeeks[datedWeeks.length - 1];
+      return {
+        currentWeekNo: String(last.week_number || ""),
+        pillText: "当前周 已结课",
+        noteText: `今天 ${todayText}；课程周次已结束（最后一周 Week ${last.week_number}，${formatDateRange(last.startDateMs, last.endDateMs)}）。`,
+      };
+    }
+
+    function deadlineStatusText(task) {
+      const raw = String(task.deadline || "").trim() || "-";
+      if (!Number.isFinite(task.deadlineDateMs)) return raw;
+      const dateText = formatDateYmd(task.deadlineDateMs);
+      if (task.overdue) return `${raw}（已逾期，截止日期 ${dateText}）`;
+      if (task.dueSoon) return `${raw}（7天内截止，截止日期 ${dateText}）`;
+      return `${raw}（截止日期 ${dateText}）`;
+    }
+
+    function renderStats(visible, timeContext) {
+      const dueSoonVisible = visible.filter((t) => t.dueSoon).length;
+      const dueSoonTotal = TASKS.filter((t) => t.dueSoon).length;
+
+      refs.statTasks.textContent = `任务 ${TASKS.length}`;
+      refs.statWeeks.textContent = `周次 ${WEEKS.length}`;
+      refs.statCurrentWeek.textContent = timeContext.pillText;
+      refs.statDueSoon.textContent = `7天内截止 ${dueSoonVisible}/${dueSoonTotal}`;
+      refs.statVisible.textContent = `当前筛选 ${visible.length}`;
+      refs.timeNote.textContent = timeContext.noteText;
+      refs.tableHint.textContent = visible.length
+        ? `共 ${visible.length} 条，其中 ${dueSoonVisible} 条 7天内截止；按周折叠展示`
+        : "当前筛选无结果";
+    }
+
+    function setOverviewCollapsed(collapsed) {
+      state.overviewCollapsed = !!collapsed;
+      refs.overviewPanel.classList.toggle("collapsed", state.overviewCollapsed);
+      refs.mainLayout.classList.toggle("overview-collapsed", state.overviewCollapsed);
+      refs.toggleOverviewBtn.textContent = state.overviewCollapsed ? "⟩" : "向左折叠";
+      refs.toggleOverviewBtn.title = state.overviewCollapsed ? "展开周次总览" : "向左折叠周次总览";
+      refs.toggleOverviewBtn.setAttribute("aria-label", refs.toggleOverviewBtn.title);
+      refs.toggleOverviewBtn.setAttribute("aria-expanded", String(!state.overviewCollapsed));
+    }
+
+    function setFiltersCollapsed(collapsed) {
+      state.filtersCollapsed = !!collapsed;
+      refs.filtersPanel.classList.toggle("collapsed", state.filtersCollapsed);
+      refs.toggleFiltersBtn.textContent = state.filtersCollapsed ? "展开筛选" : "收起筛选";
+      refs.toggleFiltersBtn.setAttribute("aria-expanded", String(!state.filtersCollapsed));
+    }
+
+    function setGuideDismissed(dismissed) {
+      try {
+        window.localStorage.setItem(GUIDE_STORAGE_KEY, dismissed ? "1" : "0");
+      } catch (err) {
+        // ignore storage failures
+      }
+    }
+
+    function isGuideDismissed() {
+      try {
+        return window.localStorage.getItem(GUIDE_STORAGE_KEY) === "1";
+      } catch (err) {
+        return false;
+      }
+    }
+
+    function setGuideVisible(visible) {
+      refs.quickGuide.classList.toggle("hidden", !visible);
+    }
+
+    function renderWeekCards(timeContext) {
+      const counts = new Map();
+      TASKS.filter((t) => matches(t, true)).forEach((t) => {
+        counts.set(t.week_number, (counts.get(t.week_number) || 0) + 1);
+      });
+
+      const html = WEEKS.map((w) => {
+        const weekNo = w.week_number || "";
+        const count = counts.get(weekNo) || 0;
+        const active = state.week === weekNo ? " active" : "";
+        const current = String(timeContext.currentWeekNo || "") === String(weekNo) ? " current" : "";
+        const safeTitle = esc(w.week_title || "");
+        const dateText = esc([w.date_1, w.date_2].filter(Boolean).join(" / "));
+        const dominant = esc(w.dominant_primary_folder || "");
+        return `
+          <div class="week-card${active}${current}" data-week="${esc(weekNo)}">
+            <div class="week-top">
+              <span class="week-num">Week ${esc(weekNo)}</span>
+              <span class="week-count">${count} tasks</span>
+            </div>
+            <div class="week-title">${safeTitle}</div>
+            <div class="week-meta">
+              <span>${dateText}</span>
+              <span>${dominant}</span>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      refs.weekCards.innerHTML = html || '<div class="empty">没有可展示周次。</div>';
+      refs.weekCards.querySelectorAll(".week-card").forEach((el) => {
+        el.addEventListener("click", () => {
+          const w = el.getAttribute("data-week") || "all";
+          state.week = state.week === w ? "all" : w;
+          refs.weekFilter.value = state.week;
+          state.selectedTaskIndex = "";
+          state.collapseSeed = "";
+          render();
+        });
+      });
+    }
+
+    function renderTaskCard(t) {
+      const active = state.selectedTaskIndex === t.task_index ? " active" : "";
+      const dueClass = t.overdue ? " due-overdue-card" : (t.dueSoon ? " due-soon-card" : "");
+      const relatedChips = splitItems(t.related_folders)
+        .slice(0, 8)
+        .map((item) => `<span class="folder-chip">${esc(item)}</span>`)
+        .join("");
+      const topHint = t.topFiles.slice(0, 2).map((x) => esc(x)).join(" | ");
+      const dueDateText = Number.isFinite(t.deadlineDateMs) ? esc(formatDateYmd(t.deadlineDateMs)) : "";
+      const dueChip = t.overdue
+        ? `<span class="due-chip due-overdue">已逾期 · ${dueDateText || "-"}</span>`
+        : (t.dueSoon
+          ? `<span class="due-chip due-soon">7天内截止 · ${dueDateText || "-"}</span>`
+          : "");
+
+      return `
+        <div class="task-card${active}${dueClass}" data-task="${esc(t.task_index)}">
+          <div class="task-top">
+            <div class="task-id">
+              <strong>T${esc(t.task_index)}</strong>
+              <span>Week ${esc(t.week_number)} · ${esc(t.task_type)}</span>
+            </div>
+            <div class="chip-stack">
+              ${dueChip}
+            </div>
+          </div>
+
+          <div class="task-desc">${esc(t.task_description)}</div>
+          <div class="task-brief"><strong>任务说明：</strong>${esc(t.taskBrief || "依据关联文件完成本任务输出。")}</div>
+
+          <div class="task-meta-row">
+            <div class="task-mini">截止: <strong>${esc(t.deadline || "-")}</strong></div>
+            <div class="task-mini">证据文件: <strong>${esc(String(t.mappedFileCount || 0))}</strong></div>
+          </div>
+
+          <div>${relatedChips || '<span class="folder-chip">-</span>'}</div>
+
+          <div class="task-meta-row">
+            <div class="task-mini">${topHint ? `Top files: ${topHint}` : ""}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderTaskGroups(visible) {
+      if (!visible.length) {
+        refs.taskGroups.innerHTML = '<div class="empty">没有匹配任务，请调整筛选条件。</div>';
+        return;
+      }
+
+      const visibleWeekNos = getVisibleWeekNos(visible);
+      ensureCollapseDefaults(visibleWeekNos);
+
+      const byWeek = new Map();
+      visible.forEach((t) => {
+        const k = t.week_number || "";
+        if (!byWeek.has(k)) byWeek.set(k, []);
+        byWeek.get(k).push(t);
+      });
+
+      const weekInfoByNo = new Map(WEEKS.map((w) => [w.week_number || "", w]));
+
+      refs.taskGroups.innerHTML = visibleWeekNos.map((weekNo) => {
+        const rows = byWeek.get(weekNo) || [];
+        const info = weekInfoByNo.get(weekNo) || {};
+        const collapsed = state.collapsedWeeks[weekNo] !== false;
+        const weekTitle = esc(info.week_title || `Week ${weekNo}`);
+        const dates = esc([info.date_1, info.date_2].filter(Boolean).join(" / "));
+        const domFolder = esc(info.dominant_primary_folder || "");
+
+        return `
+          <section class="week-group${collapsed ? " collapsed" : ""}" data-week-group="${esc(weekNo)}">
+            <button class="week-group-head" type="button" data-week-toggle="${esc(weekNo)}">
+              <span class="week-group-left">
+                <span class="week-group-title">Week ${esc(weekNo)} · ${weekTitle}</span>
+                <span class="week-group-sub">${dates} · Dominant: ${domFolder || "-"}</span>
+              </span>
+              <span class="week-group-right">
+                <span>${rows.length} tasks</span>
+                <span class="week-group-arrow">▾</span>
+              </span>
+            </button>
+            <div class="week-group-body">
+              ${rows.map((t) => renderTaskCard(t)).join("")}
+            </div>
+          </section>
+        `;
+      }).join("");
+
+      refs.taskGroups.querySelectorAll("[data-week-toggle]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const weekNo = btn.getAttribute("data-week-toggle") || "";
+          state.collapsedWeeks[weekNo] = !state.collapsedWeeks[weekNo];
+          renderTaskGroups(visible);
+        });
+      });
+
+      refs.taskGroups.querySelectorAll(".task-card").forEach((card) => {
+        card.addEventListener("click", () => {
+          const taskIndex = card.getAttribute("data-task") || "";
+          if (String(state.selectedTaskIndex) === String(taskIndex)) {
+            state.selectedTaskIndex = "";
+            renderDetails(null);
+          } else {
+            state.selectedTaskIndex = taskIndex;
+            const task = visible.find((x) => String(x.task_index) === String(taskIndex));
+            renderDetails(task || null);
+          }
+          renderTaskGroups(visible);
+        });
+      });
+
+    }
+
+    function renderDetails(task) {
+      if (!task) {
+        refs.detailBox.innerHTML = '<div class="empty">选择一条任务查看映射理由与证据文件。</div>';
+        return;
+      }
+
+      const reasonItems = splitItems(task.mapping_reasons)
+        .map((x) => `<li>${esc(x)}</li>`)
+        .join("");
+      const evidenceItems = splitItems(task.evidence_files)
+        .map((x) => `<li>${esc(x)}</li>`)
+        .join("");
+
+      const topFileItems = (task.topFiles || []).slice(0, 18)
+        .map((x) => `<li>${esc(x)}</li>`)
+        .join("");
+
+      refs.detailBox.innerHTML = `
+        <div class="details-head">
+          <h3>T${esc(task.task_index)} · ${esc(task.task_type)} · Week ${esc(task.week_number)}</h3>
+          <button type="button" class="btn-mini" id="closeEvidenceBtn">收起证据</button>
+        </div>
+        <div class="kv">
+          <div class="k">任务</div>
+          <div>${esc(task.task_description)}</div>
+        </div>
+        <div class="kv">
+          <div class="k">任务说明</div>
+          <div>${esc(task.taskBrief || "-")}</div>
+        </div>
+        <div class="kv">
+          <div class="k">主文件夹</div>
+          <div>${esc(task.primary_folder)}</div>
+        </div>
+        <div class="kv">
+          <div class="k">截止时间</div>
+          <div>${esc(deadlineStatusText(task))}</div>
+        </div>
+        <div class="kv">
+          <div class="k">证据计数</div>
+          <div>${esc(String(task.mappedFileCount || 0))} files</div>
+        </div>
+        <div>
+          <div class="k">映射理由</div>
+          <ul class="items">${reasonItems || "<li>-</li>"}</ul>
+        </div>
+        <div>
+          <div class="k">直接证据文件</div>
+          <ul class="items">${evidenceItems || "<li>-</li>"}</ul>
+        </div>
+        <div>
+          <div class="k">Top文件(含分数)</div>
+          <ul class="items items-compact">${topFileItems || "<li>-</li>"}</ul>
+        </div>
+      `;
+
+      const closeBtn = refs.detailBox.querySelector("#closeEvidenceBtn");
+      if (closeBtn) {
+        closeBtn.addEventListener("click", () => {
+          state.selectedTaskIndex = "";
+          render();
+        });
+      }
+    }
+
+    function render() {
+      const visible = getVisibleTasks();
+      const timeContext = computeTimeContext();
+      renderStats(visible, timeContext);
+      renderWeekCards(timeContext);
+      renderTaskGroups(visible);
+      if (state.selectedTaskIndex) {
+        const selected = visible.find((x) => String(x.task_index) === String(state.selectedTaskIndex));
+        renderDetails(selected || null);
+      } else {
+        renderDetails(null);
+      }
+    }
+
+    function bindEvents() {
+      refs.weekFilter.addEventListener("change", (e) => {
+        state.week = e.target.value;
+        state.selectedTaskIndex = "";
+        state.collapseSeed = "";
+        render();
+      });
+      refs.typeFilter.addEventListener("change", (e) => {
+        state.type = e.target.value;
+        state.selectedTaskIndex = "";
+        state.collapseSeed = "";
+        render();
+      });
+      refs.primaryFilter.addEventListener("change", (e) => {
+        state.primary = e.target.value;
+        state.selectedTaskIndex = "";
+        state.collapseSeed = "";
+        render();
+      });
+      refs.relatedFilter.addEventListener("change", (e) => {
+        state.related = e.target.value;
+        state.selectedTaskIndex = "";
+        state.collapseSeed = "";
+        render();
+      });
+      refs.searchBox.addEventListener("input", (e) => {
+        state.query = e.target.value || "";
+        state.selectedTaskIndex = "";
+        state.collapseSeed = "";
+        render();
+      });
+
+      refs.expandVisibleBtn.addEventListener("click", () => {
+        const visibleWeekNos = getVisibleWeekNos(getVisibleTasks());
+        visibleWeekNos.forEach((w) => {
+          state.collapsedWeeks[w] = false;
+        });
+        state.collapseSeed = collapseSeed(visibleWeekNos);
+        render();
+      });
+
+      refs.collapseVisibleBtn.addEventListener("click", () => {
+        const visibleWeekNos = getVisibleWeekNos(getVisibleTasks());
+        visibleWeekNos.forEach((w) => {
+          state.collapsedWeeks[w] = true;
+        });
+        state.collapseSeed = collapseSeed(visibleWeekNos);
+        render();
+      });
+
+      refs.toggleOverviewBtn.addEventListener("click", () => {
+        setOverviewCollapsed(!state.overviewCollapsed);
+      });
+
+      refs.toggleFiltersBtn.addEventListener("click", () => {
+        setFiltersCollapsed(!state.filtersCollapsed);
+      });
+
+      refs.closeGuideBtn.addEventListener("click", () => {
+        setGuideDismissed(true);
+        setGuideVisible(false);
+      });
+
+      refs.showGuideBtn.addEventListener("click", () => {
+        setGuideDismissed(false);
+        setGuideVisible(true);
+      });
+
+      refs.resetBtn.addEventListener("click", () => {
+        state.week = "all";
+        state.type = "all";
+        state.primary = "all";
+        state.related = "all";
+        state.query = "";
+        state.selectedTaskIndex = "";
+        state.collapsedWeeks = {};
+        state.collapseSeed = "";
+        refs.weekFilter.value = "all";
+        refs.typeFilter.value = "all";
+        refs.primaryFilter.value = "all";
+        refs.relatedFilter.value = "all";
+        refs.searchBox.value = "";
+        render();
+      });
+    }
+
+    populateFilters();
+    bindEvents();
+    setOverviewCollapsed(state.overviewCollapsed);
+    setFiltersCollapsed(state.filtersCollapsed);
+    setGuideVisible(!isGuideDismissed());
+    render();
+  </script>
+</body>
+</html>
